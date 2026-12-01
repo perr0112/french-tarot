@@ -118,9 +118,20 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
   // The host code is typed in the browser console: tarot("…") (AGENTS.md §5).
   useEffect(() => {
     // And `tarot.hacker()`: one's own name scrambling like a hacker's, for everyone, on or off.
-    const host = window as Window & { tarot?: ((code: string) => void) & { hacker: () => void } };
+    // And `tarot.atouts(8, "…")`: that many trumps in one's next hand, under the same code.
+    const host = window as Window & {
+      tarot?: ((code: string) => void) & {
+        hacker: () => void;
+        atouts: (count: number, code: string) => void;
+      };
+    };
     host.tarot = Object.assign((secret: string) => send({ type: 'code', code: String(secret) }), {
       hacker: () => send({ type: 'hacker' }),
+      atouts: (count: number, secret: string) => {
+        const valid = Number.isInteger(count) && count >= 0 && count <= 21 && Boolean(secret);
+        if (valid) send({ type: 'code', code: String(secret), trumps: count });
+        else console.info(fr.code.trumpsUsage);
+      },
     });
     return () => {
       delete host.tarot;

@@ -27,7 +27,6 @@ describe('seatFacts', () => {
       cards: 18,
       tricks: null,
       dealScore: null,
-      poignee: null,
       ecartTrumps: [],
       calledCard: null,
       alone: false,

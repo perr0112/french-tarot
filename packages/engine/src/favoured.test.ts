@@ -69,3 +69,29 @@ describe('a favoured deal in a session', () => {
     });
   });
 });
+
+describe('a favoured deal with a chosen number of trumps', () => {
+  it.each([
+    [3, 0],
+    [3, 21],
+    [4, 1],
+    [4, 18],
+    [5, 8],
+    [5, 15],
+  ] as const)(
+    'deals the seat exactly that many, drawn at random (%i players, %i)',
+    (players, n) => {
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 20; seed++) {
+        const deal = createFavouredDeal({ players, dealer: 0, seed, seat: 1, trumps: n });
+        const hand = deal.hands[1] ?? [];
+        expect(hand).toHaveLength({ 3: 24, 4: 18, 5: 15 }[players]);
+        expect(hand.filter(isTrump)).toHaveLength(n);
+        // No petit sec, here or elsewhere: the deal is played.
+        expect(deal.phase).toBe('bidding');
+        seen.add([...hand].sort().join());
+      }
+      expect(seen.size).toBeGreaterThan(10);
+    },
+  );
+});

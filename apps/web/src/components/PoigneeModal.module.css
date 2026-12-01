@@ -1,0 +1,71 @@
+/* Over the whole board: nobody plays while it is shown. */
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: var(--color-veil);
+  animation: arrive var(--duration-base) var(--ease-out);
+}
+
+.modal {
+  --poignee-card: var(--card-trick);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: var(--space-5);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg-size);
+  line-height: var(--text-lg-line);
+  text-align: center;
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards li {
+  width: var(--poignee-card);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  /* The page scrolls there: over what is on screen. */
+  .veil {
+    position: fixed;
+  }
+
+  .modal {
+    --poignee-card: var(--space-7);
+    padding: var(--space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veil {
+    animation: none;
+  }
+}

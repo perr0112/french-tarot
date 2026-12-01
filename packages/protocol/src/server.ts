@@ -22,6 +22,7 @@ export type RoomErrorCode =
   | 'SEATS_NOT_FILLED'
   | 'NOT_SEATED'
   | 'ABANDON_NOT_ALLOWED'
+  | 'POIGNEE_SHOWN'
   | 'REPLACED_BY_NEW_CONNECTION';
 
 /** Every error a client may receive: room, session or engine rules. */
@@ -65,6 +66,8 @@ export interface RoomView {
   readonly session: SessionView | null;
   /** The current deal, or the last one once it is over, from this seat's point of view. */
   readonly deal: PlayerView | null;
+  /** The seat whose poignée is being shown to the table (the game is held), or null. */
+  readonly poigneeShown: Seat | null;
   /** This player may drop the deal in progress for a new one (« Redonner », AGENTS.md §5). */
   readonly canAbandonDeal: boolean;
   /** Once the session is over: the seats whose players accepted to play again; else null. */

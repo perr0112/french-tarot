@@ -5,7 +5,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cardName } from '../lib/cards';
 import { sortHand } from '../lib/hand';
-import { POIGNEE_SHOWN_MS } from '../hooks/useFreshPoignees';
 import { PRESELECTION_DROPPED_MS } from '../hooks/usePreselection';
 import { dealWith, playOut, roomView, takes } from '../testing/views';
 import { Table } from './Table';
@@ -163,28 +162,26 @@ describe('the first card', () => {
       playOut(takes(dealWith(hand), 'gardeSans'), [[0, { type: 'decideChelem', announce: false }]]);
     const after = () =>
       playOut(before(), [[0, { type: 'playCard', card: 'S03', poignee: trumps(1, 10) }]]);
-    const shown = () => screen.queryByRole('group', { name: 'Poignée simple de Alice' });
+    const shown = () => screen.queryByRole('status', { name: 'Poignée simple de Alice' });
 
-    it('shows its trumps to the table for 5 s, then takes them away', () => {
-      vi.useFakeTimers();
-      try {
-        const { rerender } = render(<Table view={roomView(before(), 1)} send={vi.fn()} />);
-        rerender(<Table view={roomView(after(), 1)} send={vi.fn()} />);
-        expect(within(shown() as HTMLElement).getAllByRole('img')).toHaveLength(10);
-        act(() => vi.advanceTimersByTime(POIGNEE_SHOWN_MS - 1));
-        expect(shown()).not.toBeNull();
-        // It fades out, then goes.
-        act(() => vi.advanceTimersByTime(1));
-        act(() => vi.advanceTimersByTime(1000));
-        expect(shown()).toBeNull();
-      } finally {
-        vi.useRealTimers();
+    it('is shown in the middle of the table while the room holds the game', () => {
+      const send = vi.fn();
+      const held = roomView(after(), 1, { poigneeShown: 0 });
+      const { rerender } = render(<Table view={held} send={send} />);
+      expect(within(shown() as HTMLElement).getAllByRole('img')).toHaveLength(10);
+      // Seat 1's turn, yet nothing can be played.
+      const hand = screen.getByRole('list', { name: 'Votre main' });
+      for (const button of within(hand).getAllByRole('button')) {
+        expect(button).toHaveProperty('disabled', true);
       }
-    });
-
-    it('is not shown again when the page opens after it', () => {
-      render(<Table view={roomView(after(), 1)} send={vi.fn()} />);
+      // The room says it is over: the poignée is gone from the table, and the game goes on.
+      rerender(<Table view={roomView(after(), 1)} send={send} />);
       expect(shown()).toBeNull();
+      expect(
+        within(hand)
+          .getAllByRole('button')
+          .some((b) => !(b as HTMLButtonElement).disabled),
+      ).toBe(true);
     });
   });
 

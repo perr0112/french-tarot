@@ -72,7 +72,14 @@ const clientMessage = z.union([
   /** A reaction shown at one's seat for a moment, to everyone at the table. */
   z.object({ type: z.literal('react'), emoji: z.enum(REACTIONS) }),
   /** The host code (typed in the browser console): an exceptional hand next deal. */
-  z.object({ type: z.literal('code'), code: z.string().min(1).max(MAX_CODE_LENGTH) }),
+  z
+    .object({
+      type: z.literal('code'),
+      code: z.string().min(1).max(MAX_CODE_LENGTH),
+      /** That many trumps exactly, at random, rather than the exceptional hand. */
+      trumps: z.int().min(0).max(21).optional(),
+    })
+    .transform(defined),
 ]);
 
 /** Messages a client may send to its room: what the schema accepts, once validated. */

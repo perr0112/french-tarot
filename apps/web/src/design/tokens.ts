@@ -18,6 +18,8 @@ export const tokens = {
     'mat-stitch': 'rgb(244 226 200 / 0.35)',
     /** The mat's corner flourishes: a muted metal, never the accent (by season). */
     ornament: '#C9A46A',
+    /** Over the board while something must be seen first (a poignée). */
+    veil: 'rgb(10 14 10 / 0.6)',
     /** The board's wooden rim, in front of the scenery, and its lit edge. */
     rim: '#6B4430',
     'rim-light': 'rgb(255 222 180 / 0.28)',

@@ -6,6 +6,7 @@ import {
   createSession,
   getLegalActions,
   getPlayerView,
+  variantFor,
   type Action,
   type DealState,
   type LegalAction,
@@ -24,6 +25,7 @@ import {
   type ServerErrorCode,
   type ServerMessage,
   CHIEN_PAUSE_MS,
+  POIGNEE_PAUSE_MS,
   REACTION_INTERVAL_MS,
   THROW_INTERVAL_MS,
   TRICK_PAUSE_MS,
@@ -96,6 +98,10 @@ export interface RoomState {
   readonly turnSince: number;
   /** The seat the next deal gives an exceptional hand (the host code); absent in old rooms. */
   readonly favoured?: Seat | null;
+  /** How many trumps that hand holds exactly, if asked for. */
+  readonly favouredTrumps?: number | undefined;
+  /** A poignée being shown to the table: nobody plays until then; absent in old rooms. */
+  readonly poigneeHold?: { readonly seat: Seat; readonly until: number } | null;
   readonly lastActivity: number;
 }
 
@@ -237,7 +243,7 @@ function handleMessage(
     case 'leave':
       return { room: leave(room, me, env), replies: [{ type: 'close', connection }] };
     case 'code':
-      return hostCode(room, me, connection, message.code, env);
+      return hostCode(room, me, connection, message.code, message.trumps, env);
     case 'react':
       return react(room, me, connection, message.emoji, env);
     case 'throw':
@@ -482,7 +488,7 @@ function beginSession(room: RoomState, dealer: Seat, env: RoomEnv): RoomState {
 
 /**
  * The host code (AGENTS.md §5): the sender's seat gets an exceptional hand in the next deal of
- * this session. Answered to the sender only, the same way whatever was wrong, and nobody else
+ * this session (or, `trumps` given, exactly that many trumps at random). Answered to the sender only, the same way whatever was wrong, and nobody else
  * hears of it; past MAX_CODE_TRIES wrong codes, every code is refused.
  */
 function hostCode(
@@ -490,6 +496,7 @@ function hostCode(
   me: Participant,
   connection: string,
   code: string,
+  trumps: number | undefined,
   env: RoomEnv,
 ): Outcome {
   const session = room.session;
@@ -497,10 +504,11 @@ function hostCode(
   const nextDealComing =
     room.phase === 'playing' && session !== null && session.played + 1 < session.deals;
   const right = env.hostCode !== undefined && env.hostCode !== '' && sameSecret(code, env.hostCode);
-  const accepted = right && tries < MAX_CODE_TRIES && nextDealComing && me.seat !== null;
+  const fits = trumps === undefined || trumps <= variantFor(room.options.players).cardsPerPlayer;
+  const accepted = right && tries < MAX_CODE_TRIES && nextDealComing && me.seat !== null && fits;
   const counted = right ? room : replace(room, me, { ...me, codeTries: tries + 1 });
   return {
-    room: accepted ? { ...counted, favoured: me.seat } : counted,
+    room: accepted ? { ...counted, favoured: me.seat, favouredTrumps: trumps } : counted,
     replies: [reply(connection, { type: 'code', accepted })],
     quiet: true,
   };
@@ -521,7 +529,7 @@ function dealNext(room: RoomState, env: RoomEnv): RoomState {
   const result = applySessionAction(room.session, {
     type: 'deal',
     seed: env.seed,
-    ...(favoured !== null ? { favoured } : {}),
+    ...(favoured !== null ? { favoured, favouredTrumps: room.favouredTrumps } : {}),
   });
   if (!result.ok) return room;
   return {
@@ -533,6 +541,8 @@ function dealNext(room: RoomState, env: RoomEnv): RoomState {
     turnSince: env.now,
     // Used once: the code has to be typed again for another one.
     favoured: null,
+    favouredTrumps: undefined,
+    poigneeHold: null,
   };
 }
 
@@ -556,21 +566,30 @@ function play(
   const trickDone = after.tricks.length > deal.tricks.length;
   const chienShown = after.phase === 'ecart' && deal.phase !== 'ecart';
   // Everyone sees a completed trick, or the chien turned over, before the next move.
-  const pauseAfter = trickDone ? TRICK_PAUSE_MS : chienShown ? CHIEN_PAUSE_MS : 0;
+  const pause = trickDone ? TRICK_PAUSE_MS : chienShown ? CHIEN_PAUSE_MS : 0;
+  // A poignée is shown to all before anyone, player or bot, goes on.
+  const poignee = after.poignees.length > deal.poignees.length;
+  const pauseAfter = poignee ? Math.max(pause, POIGNEE_PAUSE_MS) : pause;
   return {
     ...(over ? endAutoplay(room) : room),
     phase: over ? 'finished' : 'playing',
     session: sessionResult.session,
     currentDeal: after,
     turnSince: now + pauseAfter,
+    poigneeHold: poignee ? { seat, until: now + POIGNEE_PAUSE_MS } : null,
   };
 }
+
+/** The seat whose poignée is being shown to the table, or null. */
+const poigneeShown = (room: RoomState, now: number): Seat | null =>
+  room.poigneeHold && now < room.poigneeHold.until ? room.poigneeHold.seat : null;
 
 /**
  * A human move. It also clears the seat's bot memory, so a bot standing in later in the deal
  * is rebuilt from the tricks instead of trusting what it saw before the player came back.
  */
 function humanPlay(room: RoomState, seat: Seat, action: Action, now: number) {
+  if (poigneeShown(room, now) !== null) return 'POIGNEE_SHOWN';
   const next = play(room, seat, action, now);
   if (typeof next === 'string') return next;
   return { ...next, memories: next.memories.map((m, s) => (s === seat ? emptyMemory() : m)) };
@@ -688,6 +707,7 @@ function abandonDeal(room: RoomState, me: Participant, env: RoomEnv): RoomState 
     currentDeal: result.session.deal,
     memories: Array.from({ length: room.options.players }, emptyMemory),
     turnSince: env.now,
+    poigneeHold: null,
   };
 }
 
@@ -773,6 +793,8 @@ function nextWake(room: RoomState, now: number): number | null {
   const autoDeal = autoDealAt(room);
   if (autoDeal !== null) times.push(autoDeal);
   if (room.phase === 'playing' && !isPaused(room)) {
+    // The views say when a poignée is no longer shown: sent again at that moment.
+    if (room.poigneeHold && room.poigneeHold.until > now) times.push(room.poigneeHold.until);
     for (const p of room.participants) {
       const from = replacedFrom(p);
       if (p.seat !== null && from !== null && from > now) times.push(from);
@@ -880,6 +902,7 @@ export function roomViewFor(room: RoomState, token: string, now: number): RoomVi
       continued: session.phase === 'waitingForDeal' ? room.continued : null,
     },
     deal: me.seat !== null && room.currentDeal ? getPlayerView(room.currentDeal, me.seat) : null,
+    poigneeShown: poigneeShown(room, now),
     canAbandonDeal: mayAbandonDeal(room, me),
     replayReady: room.phase === 'finished' ? room.continued : null,
   };
