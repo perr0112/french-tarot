@@ -799,7 +799,7 @@ function chalk(
  */
 function catComes(before: RoomState, room: RoomState, env: RoomEnv): RoomState | null {
   const deal = room.currentDeal;
-  const cameAt = room.cat?.cameAt ?? room.lastActivity;
+  const cameAt = room.cat?.cameAt ?? before.lastActivity;
   const playing = room.phase === 'playing' && deal?.phase === 'playing';
   if (!playing || before.currentDeal === deal || before.currentDeal?.phase !== 'playing')
     return null;

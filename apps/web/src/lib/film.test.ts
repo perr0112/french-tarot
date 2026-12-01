@@ -53,6 +53,13 @@ describe('the end-of-session film', () => {
     expect(filmScript([deal({}), big, deal({})], 4)?.highlight).toBe(big.result);
   });
 
+  it('counts what changed hands, not the score per defender', () => {
+    // 5 players: alone, 400 points change hands; with a partner, 360.
+    const alone = deal({ dealScore: 100, perSeat: [400, -100, -100, -100, -100] });
+    const paired = deal({ dealScore: 120, partner: 1, perSeat: [240, 120, -120, -120, -120] });
+    expect(filmScript([paired, alone], 5)?.highlight).toBe(alone.result);
+  });
+
   it('gives every seat one title, never the same twice', () => {
     const script = filmScript(
       [

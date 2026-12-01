@@ -212,7 +212,7 @@ export function Table({
           overlay={
             <>
               <Snails view={view} snails={fun.snails} />
-              {!showsResult && <Cat view={view} cat={fun.cat} send={send} />}
+              {deal?.phase === 'playing' && <Cat view={view} cat={fun.cat} send={send} />}
               <Chalk fun={fun} me={me} allowed={chalkAllowed} held={chalkHeld} send={send} />
             </>
           }

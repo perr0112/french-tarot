@@ -2,9 +2,9 @@
 .film {
   composes: board from '../design/ui.module.css';
   position: relative;
-  overflow: hidden;
-  width: min(100% - var(--space-5) * 2, 1100px);
-  height: calc(100dvh - var(--space-3) * 2);
+  overflow: clip;
+  width: min(100% - var(--space-5) * 2, var(--width-film));
+  min-height: calc(100dvh - var(--space-3) * 2);
   margin: var(--space-3) auto;
   padding: var(--space-5);
   display: grid;
@@ -50,7 +50,7 @@
   align-content: start;
   gap: var(--space-1);
   text-align: center;
-  max-width: calc(var(--space-8) * 3);
+  width: calc(var(--space-8) * 3);
   overflow-wrap: anywhere;
   animation: drop-in var(--duration-slow) var(--ease-out) both;
   animation-delay: calc(var(--i) * var(--duration-slow) + var(--film-wait, 0ms));
@@ -66,7 +66,6 @@
 }
 
 .award {
-  color: var(--color-accent);
   font-size: var(--text-lg-size);
   line-height: var(--text-lg-line);
 }
@@ -231,6 +230,11 @@
   .cast,
   .awards {
     gap: var(--space-4);
+  }
+
+  .cast li,
+  .awards li {
+    width: calc(50% - var(--space-4));
   }
 
   .portrait {

@@ -8,7 +8,7 @@
 }
 
 .hacker > span {
-  --letter: hsl(var(--hue) 95% var(--hacker-light, 72%));
+  --letter: hsl(var(--hue) 95% var(--hacker-light, 84%));
   color: var(--letter);
   text-shadow: 0 0 var(--space-2) var(--letter);
 }

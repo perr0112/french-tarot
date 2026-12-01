@@ -52,6 +52,10 @@ function merits(
   };
 }
 
+/** The points a deal moved from some players to the others. */
+const moved = (result: Breakdown) =>
+  result.perSeat.reduce((sum, score) => sum + Math.max(0, score), 0);
+
 /** The end-of-session film (AGENTS.md §6), from the score sheet alone; null if nothing was played. */
 export function filmScript(
   history: readonly SessionDealRecord[],
@@ -67,9 +71,7 @@ export function filmScript(
     ],
     [Array.from({ length: players }, () => 0)],
   );
-  const highlight = results.reduce((best, r) =>
-    Math.abs(r.dealScore) > Math.abs(best.dealScore) ? r : best,
-  );
+  const highlight = results.reduce((best, r) => (moved(r) > moved(best) ? r : best));
   const earned = Array.from({ length: players }, (_, seat) => merits(results, race, seat));
   const awards: Award[] = [];
   const left = new Set(earned.keys());

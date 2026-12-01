@@ -91,7 +91,7 @@ export const tokens = {
   },
   border: { thin: '1px', thick: '2px', selected: '3px' },
   focus: { offset: '2px' },
-  width: { narrow: '420px', regular: '560px', wide: '720px', mat: '880px' },
+  width: { narrow: '420px', regular: '560px', wide: '720px', mat: '880px', film: '1100px' },
   card: {
     /** Height / width of every card (the scans' proportions, geometry.ts). */
     ratio: String(CARD_H / CARD_W),

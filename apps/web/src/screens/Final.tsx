@@ -1,5 +1,5 @@
 import type { RoomView } from '@tarot/protocol';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import ui from '../design/ui.module.css';
 import { CardFace } from '../components/Card';
 import { DealResult } from '../components/DealResult';
@@ -40,13 +40,21 @@ export function Final({
   const script = useMemo(() => filmScript(history ?? [], players), [history, players]);
   const [playing, setPlaying] = useState(film);
   const [seen, setSeen] = useState(false);
+  // The film over, the keyboard goes on from the ranking.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (seen && !playing) heading.current?.focus();
+  }, [seen, playing]);
+  // Who played the session: a seat freed or taken since changes neither film nor photo.
+  const [cast] = useState(view.seats);
+  const session = { ...view, seats: cast };
   const ranking = rankSeats(view.session?.totals ?? []);
   const lastRank = ranking.at(-1)?.rank ?? 1;
   const winners = ranking.filter((r) => r.rank === 1).map((r) => seatName(view, r.seat));
   if (playing && script) {
     return (
       <Film
-        view={view}
+        view={session}
         script={script}
         onEnd={() => {
           setPlaying(false);
@@ -60,7 +68,7 @@ export function Final({
       {seen && <Confetti />}
       <header className={styles.head}>
         <p className={styles.eyebrow}>{fr.final.title}</p>
-        <h1 className={styles.title}>
+        <h1 ref={heading} tabIndex={-1} className={styles.title}>
           {winners.length === 1 ? fr.final.winner(winners[0] ?? '') : fr.final.tie(winners)}
         </h1>
       </header>
@@ -110,7 +118,7 @@ export function Final({
             {fr.film.again}
           </button>
         )}
-        <Souvenir view={view} script={script} />
+        <Souvenir view={session} script={script} />
       </div>
       <div className={`${ui.panel} ${styles.sheet}`}>
         <ScoreSheet view={view} />

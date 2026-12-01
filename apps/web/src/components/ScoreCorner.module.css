@@ -1,6 +1,6 @@
 /* A small slip of the score sheet laid in the corner of the table. */
 .corner {
-  --hacker-light: 34%;
+  --hacker-light: 24%;
   position: relative;
   background: var(--color-surface);
   color: var(--color-ink);
@@ -65,7 +65,7 @@
 
 /* The whole sheet, above the slip and over the felt: the slip stays where it is. */
 .sheet {
-  --hacker-light: 34%;
+  --hacker-light: 24%;
   position: absolute;
   right: 0;
   bottom: calc(100% + var(--space-2));
