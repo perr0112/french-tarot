@@ -30,9 +30,11 @@ export const fr = {
   },
   /** Answers to the host code, in the browser console. */
   code: {
+    tooManyTrumps: (max: number, players: number | null) =>
+      `${max} atouts au plus${players === null ? '' : ` à ${players} joueurs`} : votre main n'en tient pas davantage.`,
     trumpsUsage: 'Utilisation : tarot.atouts(nombre de 0 à 21, "code")',
     accepted: 'Code accepté : la prochaine donne vous sera favorable.',
-    refused: 'Code refusé.',
+    refused: 'Code refusé : code faux, trop d’essais, ou pas de donne suivante dans cette partie.',
   },
   leave: {
     button: 'Quitter la table',
