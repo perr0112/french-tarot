@@ -1,0 +1,57 @@
+.face {
+  display: block;
+  flex: none;
+  width: var(--face-size, var(--space-7));
+  height: var(--face-size, var(--space-7));
+  overflow: hidden;
+  border-radius: 50%;
+  /* Light behind every face, so dark hair reads on the felt. */
+  background: var(--color-surface-muted);
+}
+
+.picker {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.choice {
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform var(--duration-instant) var(--ease-out);
+}
+
+.choice:active {
+  transform: scale(0.94);
+}
+
+/* Chosen: ringed in the accent (DESIGN.md §3.5); aria-pressed says it too. */
+.choice[aria-pressed='true'] {
+  box-shadow: 0 0 0 var(--border-selected) var(--color-accent);
+}
+
+.icon {
+  display: block;
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+/* The legendary face: ringed in its own gold, its rays turning slowly. */
+.legendary {
+  box-shadow:
+    0 0 0 var(--border-thick) var(--color-legendary),
+    0 0 var(--space-3) var(--color-legendary);
+}
+
+.rays {
+  transform-origin: 24px 24px;
+  animation: turn 14s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

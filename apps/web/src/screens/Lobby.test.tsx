@@ -10,6 +10,7 @@ const lobbyView = (isHost: boolean) =>
     seats: [
       {
         kind: 'human',
+        face: 'boyShort',
         nickname: 'Alice',
         connected: true,
         replacedByBot: false,
@@ -19,6 +20,7 @@ const lobbyView = (isHost: boolean) =>
       { kind: 'empty' },
       {
         kind: 'human',
+        face: 'boyShort',
         nickname: 'Bob',
         connected: true,
         replacedByBot: false,

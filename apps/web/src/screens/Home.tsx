@@ -1,5 +1,6 @@
 import { MAX_NICKNAME_LENGTH } from '@tarot/protocol';
 import { useState, type FormEvent } from 'react';
+import { FacePicker } from '../components/Face';
 import ui from '../design/ui.module.css';
 import { navigate, roomPath } from '../net/routing';
 import { newRoomCode, normaliseRoomCode, ROOM_CODE_LENGTH, storage } from '../net/storage';
@@ -9,6 +10,7 @@ import styles from './Home.module.css';
 /** Pick a nickname, then create a table or join one with its code (AGENTS.md §5). */
 export function Home() {
   const [nickname, setNickname] = useState(() => storage.nickname() ?? '');
+  const [face, setFace] = useState(storage.face);
   const [code, setCode] = useState('');
   const [missingNickname, setMissingNickname] = useState(false);
 
@@ -41,6 +43,16 @@ export function Home() {
             }}
           />
         </label>
+        <div className={styles.field}>
+          <span className={ui.label}>{fr.faces.label}</span>
+          <FacePicker
+            value={face}
+            onChange={(next) => {
+              setFace(next);
+              storage.saveFace(next);
+            }}
+          />
+        </div>
         {missingNickname && <p className={styles.error}>{fr.home.nicknameRequired}</p>}
         <button
           type="button"

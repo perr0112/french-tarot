@@ -7,6 +7,7 @@ import type { ShownReaction } from '../hooks/useReactions';
 import { seatFacts } from '../lib/seatFacts';
 import { fr } from '../strings/fr';
 import { CardStrip } from './CardStrip';
+import { FistIcon, SeatFace } from './Face';
 import { ScoreChip } from './ScoreChip';
 import { SeatName } from './SeatName';
 import { ThrowPicker, type PickerAnchor } from './Throws';
@@ -23,6 +24,7 @@ export function SeatBadge({
   className,
   reaction = null,
   bubbleOnLeft = false,
+  knocking = false,
   onThrow,
 }: {
   view: RoomView;
@@ -32,6 +34,8 @@ export function SeatBadge({
   reaction?: ShownReaction | null | undefined;
   /** The reaction bubble on the left corner: for seats on the right of the table, so it stays in. */
   bubbleOnLeft?: boolean;
+  /** Its player has just struck the table (key T). */
+  knocking?: boolean;
   /** Throws something at this seat's player (another one); its picker opens from the badge. */
   onThrow?: ((item: ThrowItem) => void) | undefined;
 }) {
@@ -102,38 +106,49 @@ export function SeatBadge({
           {reaction.emoji}
         </span>
       )}
-      <span className={styles.name}>
-        <SeatName view={view} seat={seat} />
-        {facts.you ? ` ${fr.lobby.you}` : ''}
+      <span className={styles.portrait}>
+        <SeatFace view={view} seat={seat} className={styles.face} />
+        {knocking && (
+          <span className={styles.fist}>
+            <FistIcon />
+          </span>
+        )}
       </span>
-      {/* Always there, empty or not: the side seats' names stay level. */}
-      <span className={styles.tags}>{facts.tags.join(' · ')}</span>
-      {facts.bid && <span className={styles.bid}>{facts.bid}</span>}
-      {counts.length > 0 && (
-        <span className={styles.meta}>
-          {counts.map((count, i) => (
-            <span key={count} className={styles.count}>
-              {i > 0 ? ` · ${count}` : count}
-            </span>
-          ))}
+      <div className={styles.body}>
+        <span className={styles.name} title={facts.name}>
+          <SeatName view={view} seat={seat} />
         </span>
-      )}
-      {facts.status && <span className={styles.status}>{facts.status}</span>}
-      {calledCard && (
-        <CardStrip
-          label={fr.table.called(cardName(calledCard))}
-          caption={facts.alone ? fr.table.calledAloneShort : fr.table.calledShort}
-          cards={[calledCard]}
-        />
-      )}
-      {ecartTrumps.length > 0 && <CardStrip label={fr.table.ecartTrumps} cards={ecartTrumps} />}
-      {facts.dealScore !== null && (
-        <ScoreChip
-          value={facts.dealScore}
-          label={fr.table.dealScore(formatScore(facts.dealScore))}
-          className={`${styles.score} ${ui.enter}`}
-        />
-      )}
+        {/* Always there, empty or not: the side seats' names stay level. */}
+        <span className={styles.tags}>
+          {[...(facts.you ? [fr.lobby.you] : []), ...facts.tags].join(' · ')}
+        </span>
+        {facts.bid && <span className={styles.bid}>{facts.bid}</span>}
+        {counts.length > 0 && (
+          <span className={styles.meta}>
+            {counts.map((count, i) => (
+              <span key={count} className={styles.count}>
+                {i > 0 ? ` · ${count}` : count}
+              </span>
+            ))}
+          </span>
+        )}
+        {facts.status && <span className={styles.status}>{facts.status}</span>}
+        {calledCard && (
+          <CardStrip
+            label={fr.table.called(cardName(calledCard))}
+            caption={facts.alone ? fr.table.calledAloneShort : fr.table.calledShort}
+            cards={[calledCard]}
+          />
+        )}
+        {ecartTrumps.length > 0 && <CardStrip label={fr.table.ecartTrumps} cards={ecartTrumps} />}
+        {facts.dealScore !== null && (
+          <ScoreChip
+            value={facts.dealScore}
+            label={fr.table.dealScore(formatScore(facts.dealScore))}
+            className={`${styles.score} ${ui.enter}`}
+          />
+        )}
+      </div>
     </div>
   );
 }

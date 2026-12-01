@@ -1,3 +1,4 @@
+import { useMedia } from './media';
 import { useSyncExternalStore } from 'react';
 import { SEASONS, type Season } from '../themes/seasons';
 
@@ -98,4 +99,11 @@ export function setAnimations(on: boolean): void {
 
 export function useAnimations(): boolean {
   return useSyncExternalStore(subscribe, animationsOn);
+}
+
+/** Nothing decorative moves: the system asks for less motion, or the « Animations » switch is off. */
+export function useStill(): boolean {
+  const reduced = useMedia('(prefers-reduced-motion: reduce)');
+  const on = useAnimations();
+  return reduced || !on;
 }

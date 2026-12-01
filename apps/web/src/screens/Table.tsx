@@ -1,7 +1,8 @@
 import type { Card, Seat } from '@tarot/engine';
 import type { RoomView } from '@tarot/protocol';
 import { TRICK_PAUSE_MS } from '@tarot/protocol';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { Chalk } from '../components/Chalk';
 import { Chien } from '../components/Chien';
 import { DealResult } from '../components/DealResult';
 import { Hand } from '../components/Hand';
@@ -9,6 +10,10 @@ import { InfoBar } from '../components/InfoBar';
 import { Mat } from '../components/Mat';
 import { ScoreCorner } from '../components/ScoreCorner';
 import { SeatBadge } from '../components/SeatBadge';
+import { ShortcutCorner } from '../components/ShortcutCorner';
+import { Knocks, Snails } from '../components/TableFun';
+import { useShortcuts } from '../hooks/useShortcuts';
+import { NO_FUN, type TableFun } from '../hooks/useTableFun';
 import { Trick } from '../components/Trick';
 import { cardName } from '../lib/cards';
 import { chienLeavesTo, chienOnTable } from '../lib/chien';
@@ -42,6 +47,7 @@ export function Table({
   onLeave,
   reactions = new Map(),
   throws = [],
+  fun = NO_FUN,
 }: {
   view: RoomView;
   send: Send;
@@ -49,6 +55,8 @@ export function Table({
   reactions?: ReadonlyMap<Seat, ShownReaction>;
   /** Things thrown across the table (hooks/useThrows.ts). */
   throws?: readonly Throw[];
+  /** What the table's keys bring (hooks/useTableFun.ts). */
+  fun?: TableFun;
   /** The deal already dealt when this page joined the table: it is shown, not dealt in again. */
   dealtBeforeJoining?: number | null;
   /** Leaves the table for good (a bot takes the seat). */
@@ -147,6 +155,22 @@ export function Table({
   const trick = showsLastTrick ? deal?.lastTrick : deal?.currentTrick;
   // The taker's own chien cards stay marked in the hand while the écart is chosen.
   const fromChien = deal?.phase === 'ecart' && deal.taker === me ? (deal.chien ?? []) : [];
+  // The table's keys (AGENTS.md §6). No chalk while a drawing could tell a hand.
+  // A decision opening closes the panel: the decision comes first.
+  const step = template?.type ?? 'none';
+  const [opened, setOpened] = useState({ panel: false, step });
+  // A card to play covers nothing; only a decision's panel does.
+  const panel = opened.panel && (opened.step === step || step === 'none' || step === 'playCard');
+  const openPanel = useCallback((next: boolean) => setOpened({ panel: next, step }), [step]);
+  const knock = () => send({ type: 'knock' });
+  const snail = () => send({ type: 'snail' });
+  const chalkHeld = useShortcuts(view.you.seat !== null, {
+    onKnock: knock,
+    onSnail: snail,
+    onHelp: () => openPanel(!panel),
+  });
+  const chalkAllowed =
+    deal !== null && deal.phase !== 'bidding' && deal.phase !== 'kingCall' && !showsResult;
   const turnName =
     !held && deal?.turn != null && deal.turn !== me ? seatName(view, deal.turn) : null;
 
@@ -154,6 +178,7 @@ export function Table({
     <div className={styles.table} data-board="">
       <ThrowLayer throws={throws} />
       <PoigneeModal view={view} />
+      <Knocks view={view} knocks={fun.knocks} />
       <InfoBar
         view={view}
         showingLastTrick={reviewLastTrick}
@@ -171,6 +196,7 @@ export function Table({
               seat={seat}
               className={styles[positions[seat] ?? 'top']}
               reaction={reactions.get(seat)}
+              knocking={fun.knocks.some((k) => k.seat === seat)}
               bubbleOnLeft={positions[seat] === 'right' || positions[seat] === 'topRight'}
               onThrow={
                 view.you.seat === null
@@ -180,7 +206,15 @@ export function Table({
             />
           ),
         )}
-        <Mat className={styles.centre}>
+        <Mat
+          className={styles.centre}
+          overlay={
+            <>
+              <Snails view={view} snails={fun.snails} />
+              <Chalk fun={fun} me={me} allowed={chalkAllowed} held={chalkHeld} send={send} />
+            </>
+          }
+        >
           {showsResult ? (
             <DealResult view={view} send={send} />
           ) : (
@@ -233,14 +267,22 @@ export function Table({
                 : null}
           </p>
         </div>
-        <SeatBadge view={view} seat={me} className={styles.me} reaction={reactions.get(me)} />
+        <SeatBadge
+          view={view}
+          seat={me}
+          className={styles.me}
+          reaction={reactions.get(me)}
+          knocking={fun.knocks.some((k) => k.seat === me)}
+        />
         {view.you.seat !== null && (
-          <ReactionPicker
-            // A decision opening closes the row: the decision comes first.
-            key={`reactions-${template?.type ?? 'none'}`}
-            className={styles.react}
-            onReact={(emoji) => send({ type: 'react', emoji })}
-          />
+          <div className={styles.react}>
+            <ShortcutCorner open={panel} onOpen={openPanel} onKnock={knock} onSnail={snail} />
+            <ReactionPicker
+              // A decision opening closes the row: the decision comes first.
+              key={`reactions-${template?.type ?? 'none'}`}
+              onReact={(emoji) => send({ type: 'react', emoji })}
+            />
+          </div>
         )}
         {/* By the local player's right hand: it takes no room from the seats, trick or hand. */}
         <ScoreCorner

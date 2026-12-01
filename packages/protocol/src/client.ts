@@ -6,6 +6,9 @@ import {
   MAX_DEALS,
   MAX_CODE_LENGTH,
   MAX_NICKNAME_LENGTH,
+  CHALK_SPAN,
+  WORN_FACES,
+  MAX_CHALK_POINTS,
   REACTIONS,
   THROW_ITEMS,
   type RoomOptions,
@@ -46,6 +49,7 @@ const clientMessage = z.union([
       type: z.literal('join'),
       nickname: z.string().trim().min(1).max(MAX_NICKNAME_LENGTH),
       token: z.string().min(1).max(100).optional(),
+      face: z.enum(WORN_FACES).optional(),
     })
     .transform(defined),
   z.object({ type: z.literal('configure'), options }),
@@ -67,6 +71,20 @@ const clientMessage = z.union([
   z.object({ type: z.literal('abandonDeal') }),
   /** Something thrown at another player, seen by everyone (seat: the target). */
   z.object({ type: z.literal('throw'), target: z.int().min(0), item: z.enum(THROW_ITEMS) }),
+  /** The face one wears at the table. */
+  z.object({ type: z.literal('face'), face: z.enum(WORN_FACES) }),
+  /** A fist on the table (key T). */
+  z.object({ type: z.literal('knock') }),
+  /** A snail for the player who is thinking (key E). */
+  z.object({ type: z.literal('snail') }),
+  /** Points just drawn on the mat in chalk (key C), x then y. */
+  z.object({
+    type: z.literal('chalk'),
+    points: z
+      .array(z.tuple([z.int().min(0).max(CHALK_SPAN), z.int().min(0).max(CHALK_SPAN)]))
+      .min(1)
+      .max(MAX_CHALK_POINTS),
+  }),
   /** One's own name scrambling like a hacker's, on or off (typed in the console). */
   z.object({ type: z.literal('hacker') }),
   /** A reaction shown at one's seat for a moment, to everyone at the table. */

@@ -19,6 +19,28 @@ export type ThrowItem = (typeof THROW_ITEMS)[number];
 
 /** A player may throw something once every this many milliseconds. */
 export const THROW_INTERVAL_MS = 3000;
+
+/** The faces a player may wear at the table (AGENTS.md §6). */
+export const FACES = ['boyShort', 'boyCurly', 'girlLong', 'girlBun'] as const;
+/** Those, and the legendary one: never offered, only worn by its console command. */
+export const LEGENDARY_FACE = 'legendary';
+export const WORN_FACES = [...FACES, LEGENDARY_FACE] as const;
+export type Face = (typeof WORN_FACES)[number];
+
+/** A player changes face at most this often. */
+export const FACE_INTERVAL_MS = 300;
+
+/** A fist on the table (key T): once every this many milliseconds per player. */
+export const KNOCK_INTERVAL_MS = 1000;
+/** Fists that fall within this long of one another shake the table together. */
+export const KNOCK_TOGETHER_MS = 2000;
+/** A snail crosses the mat (key E) once every this many milliseconds, whoever sends it. */
+export const SNAIL_INTERVAL_MS = 8000;
+/** Chalk (key C): the points drawn are sent together this often. */
+export const CHALK_INTERVAL_MS = 100;
+export const MAX_CHALK_POINTS = 40;
+/** Chalk points lie on the mat, from 0 to this on both axes. */
+export const CHALK_SPAN = 1000;
 export type BotSpeed = (typeof BOT_SPEEDS)[number];
 
 /** Room options set by the host before a session starts (AGENTS.md §5). */

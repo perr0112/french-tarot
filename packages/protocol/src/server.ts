@@ -5,7 +5,7 @@ import type {
   SessionDealRecord,
   SessionErrorCode,
 } from '@tarot/engine';
-import type { Reaction, RoomOptions, SeatBotLevel, ThrowItem } from './options';
+import type { Face, Reaction, RoomOptions, SeatBotLevel, ThrowItem } from './options';
 
 export type RoomPhase = 'lobby' | 'playing' | 'finished';
 
@@ -32,6 +32,7 @@ export type SeatOccupant =
   | {
       readonly kind: 'human';
       readonly nickname: string;
+      readonly face: Face;
       readonly connected: boolean;
       /** A bot plays this seat until its player comes back ("remplacé par un bot"). */
       readonly replacedByBot: boolean;
@@ -81,6 +82,16 @@ export type ServerMessage =
   | { readonly type: 'error'; readonly code: ServerErrorCode }
   /** To everyone at the table: a player threw something at another (kept nowhere). */
   | { readonly type: 'throw'; readonly from: Seat; readonly to: Seat; readonly item: ThrowItem }
+  /** To everyone: a fist on the table, and how many players struck together. */
+  | { readonly type: 'knock'; readonly seat: Seat; readonly power: number }
+  /** To everyone: a snail crosses the mat for the player who is thinking. */
+  | { readonly type: 'snail'; readonly target: Seat }
+  /** To everyone but who draws: points of a chalk line on the mat. */
+  | {
+      readonly type: 'chalk';
+      readonly seat: Seat;
+      readonly points: readonly (readonly [number, number])[];
+    }
   /** To everyone at the table: a player reacted (shown at their seat, kept nowhere). */
   | { readonly type: 'reaction'; readonly seat: Seat; readonly emoji: Reaction }
   /** Only to the sender of a code: whether it armed the next deal. */

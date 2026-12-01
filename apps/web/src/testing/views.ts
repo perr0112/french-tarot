@@ -54,6 +54,7 @@ export function roomView(
     seats: [
       {
         kind: 'human',
+        face: 'boyShort',
         nickname: 'Alice',
         connected: true,
         replacedByBot: false,
@@ -63,6 +64,7 @@ export function roomView(
       { kind: 'bot', level: 'medium', number: 1 },
       {
         kind: 'human',
+        face: 'boyShort',
         nickname: 'Bob',
         connected: true,
         replacedByBot: false,

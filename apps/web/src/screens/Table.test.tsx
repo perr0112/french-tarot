@@ -635,6 +635,7 @@ describe('autoplay and abandoning the deal', () => {
       seats: [
         {
           kind: 'human',
+          face: 'boyShort',
           nickname: 'Alice',
           connected: true,
           replacedByBot: false,

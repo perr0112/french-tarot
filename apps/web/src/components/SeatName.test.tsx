@@ -12,6 +12,7 @@ describe('SeatName', () => {
       seats: [
         {
           kind: 'human',
+          face: 'boyShort',
           nickname: 'Alice',
           connected: true,
           replacedByBot: false,
@@ -36,12 +37,15 @@ describe('SeatName', () => {
     const scrambled = name.textContent ?? '';
     expect(scrambled).toHaveLength(5);
     expect(scrambled).not.toBe('Alice');
-    // It settles back on the real name, then scrambles again.
-    const seen = new Set<string>();
-    for (let i = 0; i < 40; i++) {
+    // Without end and without a pause: never the plain name, never twice the same for long, and
+    // every letter is read in its turn.
+    const read = new Set<number>();
+    for (let i = 0; i < 200; i++) {
       act(() => vi.advanceTimersByTime(HACKER_TICK_MS));
-      seen.add(name.textContent ?? '');
+      const shown = name.textContent ?? '';
+      expect(shown).not.toBe('Alice');
+      [...'Alice'].forEach((letter, at) => shown[at] === letter && read.add(at));
     }
-    expect(seen.has('Alice')).toBe(true);
+    expect(read.size).toBe(5);
   });
 });

@@ -47,6 +47,7 @@ describe('seatFacts', () => {
       seats: [
         {
           kind: 'human',
+          face: 'boyShort',
           nickname: 'Alice',
           connected: true,
           replacedByBot: false,
@@ -55,6 +56,7 @@ describe('seatFacts', () => {
         },
         {
           kind: 'human',
+          face: 'boyShort',
           nickname: 'Carl',
           connected: false,
           replacedByBot: false,
@@ -63,6 +65,7 @@ describe('seatFacts', () => {
         },
         {
           kind: 'human',
+          face: 'boyShort',
           nickname: 'Bob',
           connected: false,
           replacedByBot: true,
@@ -71,6 +74,7 @@ describe('seatFacts', () => {
         },
         {
           kind: 'human',
+          face: 'boyShort',
           nickname: 'Dan',
           connected: true,
           replacedByBot: false,

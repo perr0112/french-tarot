@@ -1,6 +1,13 @@
 import type { BidChoice, PoigneeLevel } from '@tarot/engine';
 import type { Season } from '../themes/seasons';
-import type { BotSpeed, Reaction, SeatBotLevel, ServerErrorCode, ThrowItem } from '@tarot/protocol';
+import type {
+  BotSpeed,
+  FACES,
+  Reaction,
+  SeatBotLevel,
+  ServerErrorCode,
+  ThrowItem,
+} from '@tarot/protocol';
 
 const poigneeShown = (level: string) => `Poignée ${level.toLowerCase()}`;
 const CALLED = 'Appel';
@@ -33,6 +40,26 @@ export const fr = {
     confirm: 'Quitter la table ? Un bot prendra votre place.',
     yes: 'Quitter',
     stay: 'Rester',
+  },
+  faces: {
+    legendaryOn: 'Visage légendaire activé. Retapez tarot.legende() pour le retirer.',
+    legendaryOff: 'Visage légendaire retiré.',
+    label: 'Votre visage',
+    names: {
+      boyShort: 'Garçon aux cheveux courts',
+      boyCurly: 'Garçon aux cheveux bouclés',
+      girlLong: 'Fille aux cheveux longs',
+      girlBun: 'Fille au chignon',
+    } satisfies Record<(typeof FACES)[number], string>,
+  },
+  /** The table's keys. */
+  shortcuts: {
+    title: 'Raccourcis clavier',
+    knock: 'Taper du poing sur la table',
+    chalk: 'Maintenir pour dessiner à la craie',
+    snail: 'Envoyer un escargot à qui réfléchit',
+    knocked: (name: string) => `${name} tape du poing sur la table`,
+    snailFor: (name: string) => `Un escargot passe pour ${name}`,
   },
   throws: {
     open: (name: string) => `Lancer quelque chose sur ${name}`,

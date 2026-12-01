@@ -25,6 +25,14 @@ export const tokens = {
     'rim-light': 'rgb(255 222 180 / 0.28)',
     /** A hacker's name (`tarot.hacker()`): a terminal's green. */
     hacker: '#7CFFB2',
+    /** The legendary face's ring (`tarot.legende()`). */
+    legendary: '#F2C14E',
+    /** Chalk on the mat (key C), one colour per seat. */
+    'chalk-0': '#F7F3E8',
+    'chalk-1': '#8FD3F4',
+    'chalk-2': '#FFD166',
+    'chalk-3': '#F7A1C4',
+    'chalk-4': '#A8E6A1',
     /** Captions laid on the mat (the chien, the last trick). */
     'ink-on-mat-muted': '#E2D8CA',
     surface: '#FAFAF7',

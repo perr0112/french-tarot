@@ -11,18 +11,20 @@ export const HACKER_TICK_MS = 60;
 // ASCII only: one character's width each, so the name never changes size.
 const GLYPHS = '01#%&@$*+=<>/\\|{}[]?!';
 
-/** Ticks a letter stays scrambled before the next one settles, and the pause once it reads. */
-const SETTLE_TICKS = 2;
-const HOLD_TICKS = 18;
+/** Ticks the scramble takes to move on by one letter. */
+const STEP_TICKS = 2;
 
-/** The name at `tick`: its first letters settled, the others random glyphs (or all of it). */
+/**
+ * The name at `tick`: a band of random glyphs half as long as the name goes round it, without
+ * end and without a pause, so some letters always scramble and the others can be read.
+ */
 function scramble(name: string, tick: number): string {
   const letters = [...name];
-  const cycle = letters.length * SETTLE_TICKS + HOLD_TICKS;
-  const settled = Math.floor((tick % cycle) / SETTLE_TICKS);
+  const band = Math.ceil(letters.length / 2);
+  const start = Math.floor(tick / STEP_TICKS);
   return letters
     .map((letter, i) =>
-      i < settled || letter === ' '
+      letter === ' ' || (start + letters.length - i) % letters.length >= band
         ? letter
         : (GLYPHS[Math.floor(Math.random() * GLYPHS.length)] ?? letter),
     )
