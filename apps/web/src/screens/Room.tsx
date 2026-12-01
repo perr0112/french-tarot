@@ -2,6 +2,7 @@ import { MAX_NICKNAME_LENGTH } from '@tarot/protocol';
 import { useEffect, useState, type FormEvent } from 'react';
 import ui from '../design/ui.module.css';
 import { errorMessage } from '../lib/errors';
+import { FacePicker } from '../components/Face';
 import { useRoomConnection, type JoinRequest } from '../net/connection';
 import { navigate } from '../net/routing';
 import { storage } from '../net/storage';
@@ -19,10 +20,8 @@ export function Room({ code }: { code: string }) {
     const nickname = storage.nickname();
     return nickname === null ? null : { nickname };
   });
-  const { status, view, error, send, dismissError, leave, reactions, throws } = useRoomConnection(
-    code,
-    request,
-  );
+  const { status, view, error, send, dismissError, leave, reactions, throws, fun } =
+    useRoomConnection(code, request);
   // Only while connected: a message sent while reconnecting would be lost, and the room would
   // keep the seat waiting (the banner says why the button is gone).
   const onLeave =
@@ -90,6 +89,7 @@ export function Room({ code }: { code: string }) {
           view={view}
           reactions={reactions}
           throws={throws}
+          fun={fun}
           send={send}
           dealtBeforeJoining={dealtBeforeJoining ?? null}
           onLeave={onLeave}
@@ -102,6 +102,7 @@ export function Room({ code }: { code: string }) {
 
 function NicknameForm({ taken, onSubmit }: { taken: boolean; onSubmit: (name: string) => void }) {
   const [name, setName] = useState('');
+  const [face, setFace] = useState(storage.face);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = name.trim();
@@ -120,6 +121,13 @@ function NicknameForm({ taken, onSubmit }: { taken: boolean; onSubmit: (name: st
             onChange={(e) => setName(e.target.value)}
           />
         </label>
+        <FacePicker
+          value={face}
+          onChange={(next) => {
+            setFace(next);
+            storage.saveFace(next);
+          }}
+        />
         {taken && <p className={styles.error}>{fr.errors.NICKNAME_TAKEN}</p>}
         <button type="submit" className={`${ui.button} ${ui.primary}`}>
           {fr.connection.sit}

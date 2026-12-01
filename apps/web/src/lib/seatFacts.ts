@@ -26,6 +26,10 @@ export interface SeatFacts {
   readonly calledCard: Card | null;
   /** The taker is known to play alone (they called their own card, or one in the chien). */
   readonly alone: boolean;
+  /** Has bet on the contract, what stays secret until the deal is over. */
+  readonly hasBet: boolean;
+  /** Their bet was right, the deal being over. */
+  readonly betRight: boolean;
 }
 
 /**
@@ -87,6 +91,8 @@ export function seatFacts(view: RoomView, seat: Seat): SeatFacts {
     dealScore: lastResult?.perSeat[seat] ?? null,
     ecartTrumps: deal?.taker === seat ? deal.shownEcartTrumps : [],
     calledCard: deal?.taker === seat ? deal.calledCard : null,
+    hasBet: view.bets.revealed === null && view.bets.placed.includes(seat),
+    betRight: view.bets.revealed?.some((b) => b.seat === seat && b.right) ?? false,
     alone: deal?.taker === seat && deal.knownPartner === 'alone',
   };
 }

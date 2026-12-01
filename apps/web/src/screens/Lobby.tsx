@@ -3,7 +3,9 @@ import { useState } from 'react';
 import ui from '../design/ui.module.css';
 import { seatName } from '../lib/names';
 import type { Send } from '../net/connection';
+import { storage } from '../net/storage';
 import { fr } from '../strings/fr';
+import { FacePicker, SeatFace } from '../components/Face';
 import { LeaveButton } from '../components/LeaveButton';
 import { SeatName } from '../components/SeatName';
 import { ThemeMenu } from '../components/ThemeMenu';
@@ -20,6 +22,7 @@ export function Lobby({
   onLeave?: (() => void) | undefined;
 }) {
   const host = view.you.isHost;
+  const me = view.you.seat === null ? undefined : view.seats[view.you.seat];
   const [copied, setCopied] = useState(false);
   const filled = view.seats.every((occupant) => occupant.kind !== 'empty');
   const copy = () => {
@@ -49,6 +52,7 @@ export function Lobby({
           {view.seats.map((occupant, seat) => (
             <li key={seat} className={styles.seat}>
               <span className={ui.label}>{fr.lobby.seat(seat + 1)}</span>
+              <SeatFace view={view} seat={seat} className={styles.face} />
               <span className={styles.occupant}>
                 {occupant.kind === 'human' && (
                   <>
@@ -100,6 +104,18 @@ export function Lobby({
             </li>
           ))}
         </ol>
+        {me?.kind === 'human' && (
+          <div className={styles.myFace}>
+            <span className={ui.label}>{fr.faces.label}</span>
+            <FacePicker
+              value={me.face}
+              onChange={(face) => {
+                storage.saveFace(face);
+                send({ type: 'face', face });
+              }}
+            />
+          </div>
+        )}
         {view.waiting.length > 0 && (
           <p className={ui.label}>
             {fr.lobby.waiting} : {view.waiting.join(', ')}

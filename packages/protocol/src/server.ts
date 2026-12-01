@@ -5,9 +5,22 @@ import type {
   SessionDealRecord,
   SessionErrorCode,
 } from '@tarot/engine';
-import type { Reaction, RoomOptions, SeatBotLevel, ThrowItem } from './options';
+import type { Face, Reaction, RoomOptions, SeatBotLevel, ThrowItem } from './options';
 
 export type RoomPhase = 'lobby' | 'playing' | 'finished';
+
+/** The bets on the contract in play (key P): secret until the deal is over. */
+export interface BetsView {
+  /** Whether this player may bet now. */
+  readonly open: boolean;
+  /** Who has bet, what they said staying secret. */
+  readonly placed: readonly Seat[];
+  /** This player's own bet. */
+  readonly mine: boolean | null;
+  /** Once the deal is played out: every bet, and whether it was right. */
+  readonly revealed:
+    readonly { readonly seat: Seat; readonly made: boolean; readonly right: boolean }[] | null;
+}
 
 export type RoomErrorCode =
   | 'INVALID_MESSAGE'
@@ -23,6 +36,7 @@ export type RoomErrorCode =
   | 'NOT_SEATED'
   | 'ABANDON_NOT_ALLOWED'
   | 'POIGNEE_SHOWN'
+  | 'BET_CLOSED'
   | 'REPLACED_BY_NEW_CONNECTION';
 
 /** Every error a client may receive: room, session or engine rules. */
@@ -32,6 +46,7 @@ export type SeatOccupant =
   | {
       readonly kind: 'human';
       readonly nickname: string;
+      readonly face: Face;
       readonly connected: boolean;
       /** A bot plays this seat until its player comes back ("remplacé par un bot"). */
       readonly replacedByBot: boolean;
@@ -68,6 +83,7 @@ export interface RoomView {
   readonly deal: PlayerView | null;
   /** The seat whose poignée is being shown to the table (the game is held), or null. */
   readonly poigneeShown: Seat | null;
+  readonly bets: BetsView;
   /** This player may drop the deal in progress for a new one (« Redonner », AGENTS.md §5). */
   readonly canAbandonDeal: boolean;
   /** Once the session is over: the seats whose players accepted to play again; else null. */
@@ -81,6 +97,17 @@ export type ServerMessage =
   | { readonly type: 'error'; readonly code: ServerErrorCode }
   /** To everyone at the table: a player threw something at another (kept nowhere). */
   | { readonly type: 'throw'; readonly from: Seat; readonly to: Seat; readonly item: ThrowItem }
+  /** To everyone: a fist on the table, and how many players struck together. */
+  | { readonly type: 'knock'; readonly seat: Seat; readonly power: number }
+  /** To everyone: a snail crosses the mat for the player who is thinking. */
+  | { readonly type: 'snail'; readonly from: Seat; readonly target: Seat }
+  /** To everyone but who draws: points of a chalk line on the mat. */
+  | {
+      readonly type: 'chalk';
+      readonly seat: Seat;
+      readonly stroke: number;
+      readonly points: readonly (readonly [number, number])[];
+    }
   /** To everyone at the table: a player reacted (shown at their seat, kept nowhere). */
   | { readonly type: 'reaction'; readonly seat: Seat; readonly emoji: Reaction }
   /** Only to the sender of a code: whether it armed the next deal. */

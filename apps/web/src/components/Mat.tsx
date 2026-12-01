@@ -76,18 +76,22 @@ function Ornament({ corner, suit, season }: { corner: Corner; suit: Suit; season
  */
 export function Mat({
   children,
+  overlay,
   className,
 }: {
   children: ReactNode;
+  /** Passing things over the cards (chalk, a snail), taking no room. */
+  overlay?: ReactNode;
   className?: string | undefined;
 }) {
   const season = useSeason();
   return (
-    <div className={`${styles.mat} ${className ?? ''}`}>
+    <div className={`${styles.mat} ${className ?? ''}`} data-mat="">
       {CORNERS.map(({ corner, suit }) => (
         <Ornament key={corner} corner={corner} suit={suit} season={season} />
       ))}
       {children}
+      {overlay && <div className={styles.overlay}>{overlay}</div>}
     </div>
   );
 }

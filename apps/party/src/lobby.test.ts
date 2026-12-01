@@ -10,6 +10,7 @@ describe('joining a room', () => {
     expect(h.view('c1').seats[0]).toEqual({
       kind: 'human',
       nickname: 'Alice',
+      face: 'boyShort',
       connected: true,
       replacedByBot: false,
       autoplay: false,

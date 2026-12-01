@@ -78,6 +78,8 @@ export class Room extends Server<Env> {
       this.state = room;
       if (persist) await this.ctx.storage.put(STORAGE_KEY, room);
     }
+    // Nothing changed that the alarm depends on: no storage write for each chalk line.
+    if (!persist) return;
     if (wakeAt === null) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(wakeAt);
   }

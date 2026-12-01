@@ -1,9 +1,9 @@
 .table {
   /* The felt board in front of the scenery, the landscape showing round it. */
   composes: board from '../design/ui.module.css';
-  --board-gap: var(--space-5);
-  /* The landscape shows round it: its cabin, sun, snowman or rainbow by the sides. */
-  width: min(100% - var(--space-8) * 2, 1120px);
+  --board-gap: var(--space-3);
+  /* The landscape still shows round it; the board takes the room the game needs. */
+  width: min(100% - var(--space-5) * 2, 1400px);
   margin: var(--board-gap) auto;
   /* The reactions' corner is placed against it, just above the hand (Hand.module.css: the
      card and its padding, and the bottom row's own). */
@@ -54,13 +54,13 @@
   position: relative;
   z-index: 1;
   display: grid;
-  /* The local player's decision and badge in the middle; the scores in the right-hand corner,
-     beside them; the hand across the whole width under all three. */
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* The hand between the local player's badge and the scores, the decision above it: the badge
+     takes no height from the felt. The side columns are equal, so the hand stays centred. */
+  --side: min(calc(var(--space-8) * 3), 18vw);
+  grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
   grid-template-areas:
-    '. decision scores'
-    '. me scores'
-    'hand hand hand';
+    '. decision .'
+    'me hand scores';
   justify-items: center;
   gap: var(--space-2);
   padding-bottom: var(--space-2);
@@ -77,11 +77,15 @@
 
 .me {
   grid-area: me;
+  align-self: center;
+  margin-inline: var(--space-2);
 }
 
 /* The reactions: a round button in the bottom left corner, just above the hand, as the score
    slip sits on the right (DESIGN.md §5); it takes no room from the badge or the panels. */
 .react {
+  display: flex;
+  gap: var(--space-2);
   position: absolute;
   left: var(--space-4);
   bottom: calc(var(--hand-height) + var(--space-2));
@@ -177,15 +181,19 @@
     align-self: start;
   }
 
+  .scores {
+    margin-right: var(--space-2);
+  }
+}
+
+/* Too narrow for the hand between the badge and the scores: it takes its own row. */
+@media (max-width: 860px) {
   .bottom {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-areas:
       'decision decision decision'
       '. me scores'
       'hand hand hand';
-  }
-
-  .scores {
-    margin-right: var(--space-2);
   }
 }
 

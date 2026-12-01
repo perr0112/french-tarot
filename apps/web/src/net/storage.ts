@@ -1,3 +1,5 @@
+import { FACES, type Face } from '@tarot/protocol';
+
 /** Per-viewer conveniences kept in localStorage; every access may fail (private mode). */
 const safe = <T>(read: () => T, fallback: T): T => {
   try {
@@ -9,6 +11,7 @@ const safe = <T>(read: () => T, fallback: T): T => {
 
 const tokenKey = (code: string) => `tarot:token:${code}`;
 const NICKNAME_KEY = 'tarot:nickname';
+const FACE_KEY = 'tarot:face';
 
 export const storage = {
   token: (code: string) => safe(() => localStorage.getItem(tokenKey(code)), null),
@@ -18,6 +21,9 @@ export const storage = {
   nickname: () => safe(() => localStorage.getItem(NICKNAME_KEY), null),
   saveNickname: (nickname: string) =>
     safe(() => localStorage.setItem(NICKNAME_KEY, nickname), undefined),
+  face: (): Face | null =>
+    FACES.find((face) => face === safe(() => localStorage.getItem(FACE_KEY), null)) ?? null,
+  saveFace: (face: Face) => safe(() => localStorage.setItem(FACE_KEY, face), undefined),
 };
 
 /** Room codes avoid look-alike characters (0/O, 1/I/L). */

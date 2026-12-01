@@ -54,6 +54,7 @@ export function roomView(
     seats: [
       {
         kind: 'human',
+        face: 'boyShort',
         nickname: 'Alice',
         connected: true,
         replacedByBot: false,
@@ -63,6 +64,7 @@ export function roomView(
       { kind: 'bot', level: 'medium', number: 1 },
       {
         kind: 'human',
+        face: 'boyShort',
         nickname: 'Bob',
         connected: true,
         replacedByBot: false,
@@ -75,6 +77,7 @@ export function roomView(
     session: { deals: 8, played: 0, dealer: 3, totals: [0, 0, 0, 0], history: [], continued: null },
     deal: deal ? getPlayerView(deal, seat) : null,
     poigneeShown: null,
+    bets: { open: false, placed: [], mine: null, revealed: null },
     canAbandonDeal: false,
     replayReady: null,
     ...overrides,

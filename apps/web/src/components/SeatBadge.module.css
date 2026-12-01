@@ -1,14 +1,56 @@
 .badge {
   /* The reaction bubble sits above it. */
   position: relative;
-  display: grid;
-  justify-items: center;
-  gap: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
   border: var(--border-thick) solid transparent;
-  text-align: center;
   min-width: 0;
+}
+
+/* The face beside the words: the badge is wide rather than high (DESIGN.md §5). */
+.body {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+.portrait {
+  position: relative;
+  flex: none;
+}
+
+.fist {
+  position: absolute;
+  inset: auto calc(var(--space-2) * -1) calc(var(--space-2) * -1) auto;
+  font-size: var(--text-lg-size);
+  line-height: 1;
+}
+
+.crown {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - var(--space-2));
+  translate: -50% 0;
+}
+
+/* Compact breakpoint (DESIGN.md §3.4): three seats in a row, the face above the words. */
+@media (max-width: 600px) {
+  .badge {
+    flex-direction: column;
+    gap: 0;
+    text-align: center;
+  }
+
+  .body {
+    justify-items: center;
+  }
+
+  .face {
+    --face-size: var(--space-6);
+  }
 }
 
 .turn {
@@ -38,11 +80,10 @@
 }
 
 /* What the seat has shown (écart trumps, the called King): small cards under its name. */
-.badge > [role='group'] {
+.body > [role='group'] {
   margin-top: var(--space-1);
   /* At most five small cards a row: they wrap under the seat instead of widening it. */
   max-width: calc(5 * var(--card-mini) + 4 * var(--space-1));
-  justify-content: center;
   font-size: var(--text-xs-size);
   line-height: var(--text-xs-line);
   color: var(--color-ink-on-table-muted);

@@ -74,6 +74,19 @@ export function DealResult({ view, send }: { view: RoomView; send: Send }) {
             : fr.result.allPassed}
         </p>
       )}
+      {view.bets.revealed !== null && view.bets.revealed.length > 0 && (
+        <p className={`${ui.label} ${styles.points}`}>
+          {fr.shortcuts.bets} :{' '}
+          {view.bets.revealed
+            .map(
+              ({ seat, made, right }) =>
+                `${seatName(view, seat)} — ${made ? fr.shortcuts.made : fr.shortcuts.failed} (${
+                  right ? fr.shortcuts.right : fr.shortcuts.wrong
+                })`,
+            )
+            .join(', ')}
+        </p>
+      )}
       {chien && (
         <figure className={styles.chienFigure}>
           <ol className={styles.chien} role="group" aria-label={fr.table.chien}>

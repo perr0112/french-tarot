@@ -1,6 +1,13 @@
 import type { BidChoice, PoigneeLevel } from '@tarot/engine';
 import type { Season } from '../themes/seasons';
-import type { BotSpeed, Reaction, SeatBotLevel, ServerErrorCode, ThrowItem } from '@tarot/protocol';
+import type {
+  BotSpeed,
+  Face,
+  Reaction,
+  SeatBotLevel,
+  ServerErrorCode,
+  ThrowItem,
+} from '@tarot/protocol';
 
 const poigneeShown = (level: string) => `Poignée ${level.toLowerCase()}`;
 const CALLED = 'Appel';
@@ -33,6 +40,35 @@ export const fr = {
     confirm: 'Quitter la table ? Un bot prendra votre place.',
     yes: 'Quitter',
     stay: 'Rester',
+  },
+  faces: {
+    label: 'Votre visage',
+    names: {
+      boyShort: 'Garçon aux cheveux courts',
+      boyCurly: 'Garçon aux cheveux bouclés',
+      girlLong: 'Fille aux cheveux longs',
+      girlBun: 'Fille au chignon',
+    } satisfies Record<Face, string>,
+  },
+  /** The table's keys. */
+  shortcuts: {
+    title: 'Raccourcis clavier',
+    knock: 'Taper du poing sur la table',
+    chalk: 'Maintenir pour dessiner à la craie',
+    bet: 'Parier sur le contrat',
+    snail: 'Envoyer un escargot à qui réfléchit',
+    knocked: (name: string) => `${name} tape du poing sur la table`,
+    snailFor: (name: string) => `Un escargot passe pour ${name}`,
+    betTitle: 'Pari secret',
+    betHint: 'Le contrat sera-t-il réussi ? Sans effet sur le score.',
+    betClosed: 'Les paris sont ouverts pendant les trois premiers plis.',
+    myBet: (choice: string) => `Votre pari : ${choice.toLowerCase()}.`,
+    made: 'Réussi',
+    failed: 'Chuté',
+    hasBet: 'a parié',
+    bets: 'Paris',
+    right: 'Pari gagné',
+    wrong: 'Pari perdu',
   },
   throws: {
     open: (name: string) => `Lancer quelque chose sur ${name}`,
@@ -262,6 +298,7 @@ export const fr = {
     NOT_SEATED: "Vous n'êtes pas assis à la table.",
     REPLACED_BY_NEW_CONNECTION: 'Cette table a été ouverte ailleurs.',
     ABANDON_NOT_ALLOWED: 'On ne peut redonner que seul à la table avec des bots.',
+    BET_CLOSED: 'Les paris ne sont pas ouverts.',
     POIGNEE_SHOWN: 'Une poignée est montrée à la table : un instant.',
     NO_DEAL_IN_PROGRESS: "Aucune donne n'est en cours.",
     DEAL_IN_PROGRESS: 'Une donne est déjà en cours.',

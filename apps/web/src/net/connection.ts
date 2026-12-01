@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Seat } from '@tarot/engine';
 import { useReactions, type ShownReaction } from '../hooks/useReactions';
 import { useThrows, type Throw } from '../hooks/useThrows';
+import { useTableFun, type TableFun } from '../hooks/useTableFun';
 import { fr } from '../strings/fr';
 import { storage } from './storage';
 
@@ -38,6 +39,8 @@ export interface RoomConnection {
   readonly reactions: ReadonlyMap<Seat, ShownReaction>;
   /** Things just thrown at players, in the air or on their target. */
   readonly throws: readonly Throw[];
+  /** What the table's keys bring: fists, snails, chalk. */
+  readonly fun: TableFun;
 }
 
 /** One attempt to sit at the table; a new object retries, even with the same nickname. */
@@ -54,6 +57,7 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
   const addReaction = reactions.add;
   const throws = useThrows();
   const addThrow = throws.add;
+  const { fun, addKnock, addSnail, addChalk } = useTableFun();
   const socketRef = useRef<PartySocket | null>(null);
   /**
    * The current connection's flag, set once its socket must not reconnect (refused, left,
@@ -72,7 +76,15 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
     socket.addEventListener('open', () => {
       setStatus('open');
       const token = storage.token(code);
-      socket.send(JSON.stringify({ type: 'join', nickname, ...(token ? { token } : {}) }));
+      const face = storage.face();
+      socket.send(
+        JSON.stringify({
+          type: 'join',
+          nickname,
+          ...(token ? { token } : {}),
+          ...(face ? { face } : {}),
+        } satisfies ClientMessage),
+      );
     });
     socket.addEventListener('close', () => {
       if (!end.final) setStatus('reconnecting');
@@ -83,6 +95,9 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
       else if (message.type === 'state') setView(message.view);
       else if (message.type === 'reaction') addReaction(message.seat, message.emoji);
       else if (message.type === 'throw') addThrow(message.from, message.to, message.item);
+      else if (message.type === 'knock') addKnock({ seat: message.seat, power: message.power });
+      else if (message.type === 'snail') addSnail({ from: message.from, target: message.target });
+      else if (message.type === 'chalk') addChalk({ seat: message.seat, points: message.points });
       else if (message.type === 'code')
         console.info(fr.code[message.accepted ? 'accepted' : 'refused']);
       else if (message.code === 'NICKNAME_TAKEN') {
@@ -103,7 +118,7 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
       socket.close();
       socketRef.current = null;
     };
-  }, [code, request, addReaction, addThrow]);
+  }, [code, request, addReaction, addThrow, addKnock, addSnail, addChalk]);
 
   const send = useCallback<Send>((message) => {
     socketRef.current?.send(JSON.stringify(message));
@@ -147,5 +162,6 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
     leave,
     reactions: reactions.shown,
     throws: throws.active,
+    fun,
   };
 }

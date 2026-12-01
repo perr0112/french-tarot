@@ -2,6 +2,7 @@ import type { RoomView } from '@tarot/protocol';
 import ui from '../design/ui.module.css';
 import { CardFace } from '../components/Card';
 import { DealResult } from '../components/DealResult';
+import { SeatFace } from '../components/Face';
 import { LeaveButton } from '../components/LeaveButton';
 import { ReadyButton } from '../components/ReadyButton';
 import { ScoreChip } from '../components/ScoreChip';
@@ -45,6 +46,7 @@ export function Final({
               <CardFace card={podiumCard(rank, lastRank)} />
             </span>
             <span className={styles.rank}>{fr.final.rank(rank)}</span>
+            <SeatFace view={view} seat={seat} />
             <span className={styles.name}>
               <SeatName view={view} seat={seat} />
             </span>
