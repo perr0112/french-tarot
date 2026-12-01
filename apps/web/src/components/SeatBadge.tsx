@@ -3,8 +3,6 @@ import type { RoomView, ThrowItem } from '@tarot/protocol';
 import { useRef, useState } from 'react';
 import ui from '../design/ui.module.css';
 import { cardName, formatScore } from '../lib/cards';
-import { seatName } from '../lib/names';
-import type { PoigneeShowing } from '../hooks/useFreshPoignees';
 import type { ShownReaction } from '../hooks/useReactions';
 import { seatFacts } from '../lib/seatFacts';
 import { fr } from '../strings/fr';
@@ -16,14 +14,13 @@ import styles from './SeatBadge.module.css';
 
 /**
  * A seat's name and state around the table: turn, dealer, taker, partner, last bid, cards; what
- * it called or shows (the called King, a fresh poignée, the taker's écart trumps) and what it
+ * it called or shows (the called King, the taker's écart trumps) and what it
  * scored in the last deal.
  */
 export function SeatBadge({
   view,
   seat,
   className,
-  poigneeShowing = null,
   reaction = null,
   bubbleOnLeft = false,
   onThrow,
@@ -31,8 +28,6 @@ export function SeatBadge({
   view: RoomView;
   seat: Seat;
   className?: string | undefined;
-  /** Whether its poignée is still shown (hooks/useFreshPoignees.ts). */
-  poigneeShowing?: PoigneeShowing | null | undefined;
   /** A reaction its player just sent (hooks/useReactions.ts), shown in a bubble. */
   reaction?: ShownReaction | null | undefined;
   /** The reaction bubble on the left corner: for seats on the right of the table, so it stays in. */
@@ -47,7 +42,7 @@ export function SeatBadge({
     setThrowing(null);
     target.current?.focus();
   };
-  const { poignee, ecartTrumps, calledCard } = facts;
+  const { ecartTrumps, calledCard } = facts;
   const counts = [
     facts.cards === null ? null : fr.table.cards(facts.cards),
     facts.tricks === null ? null : fr.table.tricks(facts.tricks),
@@ -130,15 +125,6 @@ export function SeatBadge({
           caption={facts.alone ? fr.table.calledAloneShort : fr.table.calledShort}
           cards={[calledCard]}
         />
-      )}
-      {poignee && poigneeShowing && (
-        <span className={poigneeShowing === 'fading' ? styles.fading : ui.enter}>
-          <CardStrip
-            label={fr.table.poignee(seatName(view, seat), fr.poigneeLevel[poignee.level])}
-            caption={fr.table.poigneeShown(fr.poigneeLevel[poignee.level])}
-            cards={poignee.cards}
-          />
-        </span>
       )}
       {ecartTrumps.length > 0 && <CardStrip label={fr.table.ecartTrumps} cards={ecartTrumps} />}
       {facts.dealScore !== null && (

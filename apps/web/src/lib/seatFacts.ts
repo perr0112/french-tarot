@@ -1,4 +1,4 @@
-import { CONTRACT_RULES, type Card, type Poignee, type Seat } from '@tarot/engine';
+import { CONTRACT_RULES, type Card, type Seat } from '@tarot/engine';
 import type { RoomView } from '@tarot/protocol';
 import { fr } from '../strings/fr';
 import { seatName } from './names';
@@ -20,8 +20,6 @@ export interface SeatFacts {
   readonly tricks: number | null;
   /** What the seat scored in the deal just over, while the table waits for the next one. */
   readonly dealScore: number | null;
-  /** The poignée it showed with its first card. */
-  readonly poignee: Poignee | null;
   /** The trumps the taker had to show in the écart. */
   readonly ecartTrumps: readonly Card[];
   /** The card the taker called (5 players), shown at the taker's seat. */
@@ -87,7 +85,6 @@ export function seatFacts(view: RoomView, seat: Seat): SeatFacts {
     tricks:
       deal?.phase === 'playing' || deal?.phase === 'finished' ? (deal.tricksWon[seat] ?? 0) : null,
     dealScore: lastResult?.perSeat[seat] ?? null,
-    poignee: deal?.poignees.find((p) => p.seat === seat) ?? null,
     ecartTrumps: deal?.taker === seat ? deal.shownEcartTrumps : [],
     calledCard: deal?.taker === seat ? deal.calledCard : null,
     alone: deal?.taker === seat && deal.knownPartner === 'alone',

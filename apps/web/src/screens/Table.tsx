@@ -12,11 +12,11 @@ import { SeatBadge } from '../components/SeatBadge';
 import { Trick } from '../components/Trick';
 import { cardName } from '../lib/cards';
 import { chienLeavesTo, chienOnTable } from '../lib/chien';
-import { useFreshPoignees } from '../hooks/useFreshPoignees';
 import { usePreselection } from '../hooks/usePreselection';
 import type { ShownReaction } from '../hooks/useReactions';
 import type { Throw } from '../hooks/useThrows';
 import { ThrowLayer } from '../components/Throws';
+import { PoigneeModal } from '../components/PoigneeModal';
 import { ReactionPicker } from '../components/ReactionPicker';
 import { seatName } from '../lib/names';
 import { poigneeStatus } from '../lib/selection';
@@ -57,7 +57,9 @@ export function Table({
   const deal = view.deal;
   const me = view.you.seat ?? 0;
   const positions = seatPositions(view.options.players, me);
-  const template = deal?.legalActions[0];
+  // While a poignée is shown to the table, the room holds the game: nothing to decide yet.
+  const held = view.poigneeShown !== null;
+  const template = held ? undefined : deal?.legalActions[0];
 
   // Selections belong to one decision of one deal: a new deal, decision or hand starts afresh.
   const dealNumber = view.session?.history.length ?? 0;
@@ -91,7 +93,7 @@ export function Table({
     dealNumber,
     me,
     send,
-    paused: betweenDeals,
+    paused: betweenDeals || held,
   });
 
   // Only cards that can be picked now are lit; the hand stays plain during other decisions.
@@ -145,12 +147,13 @@ export function Table({
   const trick = showsLastTrick ? deal?.lastTrick : deal?.currentTrick;
   // The taker's own chien cards stay marked in the hand while the écart is chosen.
   const fromChien = deal?.phase === 'ecart' && deal.taker === me ? (deal.chien ?? []) : [];
-  const poigneesShown = useFreshPoignees(deal ?? null, dealNumber);
-  const turnName = deal?.turn != null && deal.turn !== me ? seatName(view, deal.turn) : null;
+  const turnName =
+    !held && deal?.turn != null && deal.turn !== me ? seatName(view, deal.turn) : null;
 
   return (
     <div className={styles.table} data-board="">
       <ThrowLayer throws={throws} />
+      <PoigneeModal view={view} />
       <InfoBar
         view={view}
         showingLastTrick={reviewLastTrick}
@@ -167,7 +170,6 @@ export function Table({
               view={view}
               seat={seat}
               className={styles[positions[seat] ?? 'top']}
-              poigneeShowing={poigneesShown.get(seat)}
               reaction={reactions.get(seat)}
               bubbleOnLeft={positions[seat] === 'right' || positions[seat] === 'topRight'}
               onThrow={
@@ -231,17 +233,11 @@ export function Table({
                 : null}
           </p>
         </div>
-        <SeatBadge
-          view={view}
-          seat={me}
-          className={styles.me}
-          poigneeShowing={poigneesShown.get(me)}
-          reaction={reactions.get(me)}
-        />
+        <SeatBadge view={view} seat={me} className={styles.me} reaction={reactions.get(me)} />
         {view.you.seat !== null && (
           <ReactionPicker
             // A decision opening closes the row: the decision comes first.
-            key={template?.type ?? 'none'}
+            key={`reactions-${template?.type ?? 'none'}`}
             className={styles.react}
             onReact={(emoji) => send({ type: 'react', emoji })}
           />
@@ -249,7 +245,7 @@ export function Table({
         {/* By the local player's right hand: it takes no room from the seats, trick or hand. */}
         <ScoreCorner
           // A decision opening folds the sheet: the choice comes first.
-          key={template?.type ?? 'none'}
+          key={`scores-${template?.type ?? 'none'}`}
           view={view}
           className={styles.scores}
         />

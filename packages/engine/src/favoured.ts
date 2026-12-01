@@ -9,6 +9,8 @@ const ATTEMPTS = 50;
 export interface CreateFavouredDealInput extends CreateDealInput {
   /** The seat that gets the exceptional hand. */
   readonly seat: Seat;
+  /** Exactly this many trumps, any of them, instead of the exceptional hand's eleven. */
+  readonly trumps?: number | undefined;
 }
 
 /** The trumps always in the favoured hand; the others are drawn among the lower ones. */
@@ -22,12 +24,15 @@ const TRUMPS = 11;
  * from `seed`: never twice the same, always reproducible. The hands are composed, not dealt
  * packet by packet as createDeal does; a draw that gives another hand a petit sec is drawn
  * again, and after ATTEMPTS the last draw is kept, cancelled or not.
+ * With `trumps`, the hand holds exactly that many, all drawn at random, and the Excuse only if
+ * it happens to come among the other cards.
  */
 export function createFavouredDeal({
   players,
   dealer,
   seed,
   seat,
+  trumps: wanted,
   options,
 }: CreateFavouredDealInput): DealState {
   const rng = createRng(seed);
@@ -35,12 +40,12 @@ export function createFavouredDeal({
   const lowerTrumps = ALL_CARDS.filter((c) => isTrump(c) && !TOP_TRUMPS.includes(c));
   const plain = ALL_CARDS.filter((c) => !isTrump(c) && c !== EXCUSE);
   const draw = (): DealState => {
-    const trumps = [
-      ...TOP_TRUMPS,
-      ...shuffle(lowerTrumps, rng).slice(0, TRUMPS - TOP_TRUMPS.length),
-    ];
-    const hand = [...trumps, EXCUSE];
-    hand.push(...shuffle(plain, rng).slice(0, cardsPerPlayer - hand.length));
+    const hand =
+      wanted === undefined
+        ? [...TOP_TRUMPS, ...shuffle(lowerTrumps, rng).slice(0, TRUMPS - TOP_TRUMPS.length), EXCUSE]
+        : shuffle([...TOP_TRUMPS, ...lowerTrumps], rng).slice(0, wanted);
+    const others = wanted === undefined ? plain : [...plain, EXCUSE];
+    hand.push(...shuffle(others, rng).slice(0, cardsPerPlayer - hand.length));
     const rest = shuffle(
       ALL_CARDS.filter((c) => !hand.includes(c)),
       rng,

@@ -36,7 +36,13 @@ export interface SessionState {
 
 export type SessionAction =
   /** `favoured`: the seat dealt an exceptional hand (createFavouredDeal), if any. */
-  | { readonly type: 'deal'; readonly seed: number; readonly favoured?: Seat }
+  | {
+      readonly type: 'deal';
+      readonly seed: number;
+      readonly favoured?: Seat;
+      /** How many trumps that hand holds exactly, if chosen. */
+      readonly favouredTrumps?: number | undefined;
+    }
   | { readonly type: 'play'; readonly seat: Seat; readonly action: Action }
   /** Abandons the deal in progress, unrecorded, for a new one from the same dealer (the room's
    * « Redonner », a lone player among bots; CONTEXT.md, Abandoned deal). */
@@ -90,7 +96,11 @@ export function applySessionAction(session: SessionState, action: SessionAction)
       const deal =
         action.favoured === undefined
           ? createDeal(input)
-          : createFavouredDeal({ ...input, seat: action.favoured });
+          : createFavouredDeal({
+              ...input,
+              seat: action.favoured,
+              trumps: action.favouredTrumps,
+            });
       return { ok: true, session: settle({ ...session, phase: 'dealing', deal }) };
     }
     case 'abandon': {

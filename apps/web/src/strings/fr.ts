@@ -23,6 +23,7 @@ export const fr = {
   },
   /** Answers to the host code, in the browser console. */
   code: {
+    trumpsUsage: 'Utilisation : tarot.atouts(nombre de 0 à 21, "code")',
     accepted: 'Code accepté : la prochaine donne vous sera favorable.',
     refused: 'Code refusé.',
   },
@@ -261,6 +262,7 @@ export const fr = {
     NOT_SEATED: "Vous n'êtes pas assis à la table.",
     REPLACED_BY_NEW_CONNECTION: 'Cette table a été ouverte ailleurs.',
     ABANDON_NOT_ALLOWED: 'On ne peut redonner que seul à la table avec des bots.',
+    POIGNEE_SHOWN: 'Une poignée est montrée à la table : un instant.',
     NO_DEAL_IN_PROGRESS: "Aucune donne n'est en cours.",
     DEAL_IN_PROGRESS: 'Une donne est déjà en cours.',
     SESSION_OVER: 'La partie est terminée.',
