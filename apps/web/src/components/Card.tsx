@@ -1,4 +1,5 @@
 import { EXCUSE, isOudler, suitOf, trumpValue, type Card } from '@tarot/engine';
+import { BackArt, type CardBackName } from '../cards/backs';
 import { useEffect, useId, useState } from 'react';
 import {
   backScan,
@@ -19,6 +20,7 @@ import {
   EDGE_STROKE,
   SCAN_BLEED,
 } from '../cards/geometry';
+import { useCardBack } from '../lib/cardBack';
 import { cardName, cornerLabel } from '../lib/cards';
 import { fr } from '../strings/fr';
 import styles from './Card.module.css';
@@ -134,8 +136,13 @@ export function CardFace({
   );
 }
 
-/** The back of a card: the same for every card, so it tells nothing (DESIGN.md §4). */
-export function CardBack({ className }: { className?: string }) {
+/**
+ * The back of a card: the same for every card, so it tells nothing (DESIGN.md §4). The one this
+ * browser's player chose, unless `back` says which.
+ */
+export function CardBack({ className, back }: { className?: string; back?: CardBackName }) {
+  const chosen = useCardBack();
+  const shown = back ?? chosen;
   return (
     <svg
       viewBox={VIEW_BOX}
@@ -144,7 +151,7 @@ export function CardBack({ className }: { className?: string }) {
       aria-label={fr.cards.hidden}
     >
       <Edge className={styles.paper} />
-      <Scan href={backScan} />
+      {shown === 'grimaud' ? <Scan href={backScan} /> : <BackArt back={shown} />}
       <Edge className={styles.outline} />
     </svg>
   );

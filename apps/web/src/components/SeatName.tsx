@@ -1,8 +1,8 @@
 import type { Seat } from '@tarot/engine';
 import type { RoomView } from '@tarot/protocol';
-import { useEffect, useState } from 'react';
-import { useMedia } from '../lib/media';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { seatName } from '../lib/names';
+import { useStill } from '../lib/theme';
 import styles from './SeatName.module.css';
 
 /** How often a hacker's name changes its letters. */
@@ -11,34 +11,50 @@ export const HACKER_TICK_MS = 60;
 // ASCII only: one character's width each, so the name never changes size.
 const GLYPHS = '01#%&@$*+=<>/\\|{}[]?!';
 
-/** Ticks the scramble takes to move on by one letter. */
-const STEP_TICKS = 2;
-
-/**
- * The name at `tick`: a band of random glyphs half as long as the name goes round it, without
- * end and without a pause, so some letters always scramble and the others can be read.
- */
-function scramble(name: string, tick: number): string {
-  const letters = [...name];
-  const band = Math.ceil(letters.length / 2);
-  const start = Math.floor(tick / STEP_TICKS);
-  return letters
-    .map((letter, i) =>
-      letter === ' ' || (start + letters.length - i) % letters.length >= band
-        ? letter
-        : (GLYPHS[Math.floor(Math.random() * GLYPHS.length)] ?? letter),
-    )
-    .join('');
+/** One letter of a hacker's name: what it shows, and its hue in degrees. */
+interface Letter {
+  readonly glyph: string;
+  readonly hue: number;
 }
 
-/** A hacker's name: its letters scramble and settle, again and again, in a terminal's green. */
+/** Where the gradient stands: the hue of its first letter, and how much each next one turns. */
+interface Gradient {
+  readonly hue: number;
+  readonly spread: number;
+}
+
+const between = (low: number, high: number) => low + Math.random() * (high - low);
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/** The gradient wanders from tick to tick: drifting, opening and closing, never planned. */
+const wander = ({ hue, spread }: Gradient): Gradient => ({
+  hue: hue + between(-4, 14),
+  spread: clamp(spread + between(-4, 4), 14, 60),
+});
+
+/** Every letter another glyph, its hue along the gradient, give or take. */
+const scramble = (name: string, { hue, spread }: Gradient): readonly Letter[] =>
+  [...name].map((_, i) => ({
+    glyph: GLYPHS[Math.floor(Math.random() * GLYPHS.length)] ?? '#',
+    hue: Math.round(hue + i * spread + between(-10, 10)),
+  }));
+
+/**
+ * A hacker's name: all its letters change without end, in a gradient that wanders at random.
+ * Still, with less motion: the name itself, in one gradient.
+ */
 function HackerName({ name }: { name: string }) {
-  const still = useMedia('(prefers-reduced-motion: reduce)');
-  const [shown, setShown] = useState(name);
+  const still = useStill();
+  const [letters, setLetters] = useState<readonly Letter[]>(() =>
+    [...name].map((glyph, i) => ({ glyph, hue: 140 + i * 30 })),
+  );
   useEffect(() => {
     if (still) return;
-    let tick = 0;
-    const timer = setInterval(() => setShown(scramble(name, ++tick)), HACKER_TICK_MS);
+    let gradient: Gradient = { hue: between(0, 360), spread: between(20, 45) };
+    const timer = setInterval(() => {
+      gradient = wander(gradient);
+      setLetters(scramble(name, gradient));
+    }, HACKER_TICK_MS);
     return () => clearInterval(timer);
   }, [name, still]);
   return (
@@ -49,13 +65,17 @@ function HackerName({ name }: { name: string }) {
       aria-label={name}
       style={{ width: `${[...name].length}ch` }}
     >
-      {still ? name : shown}
+      {[...name].map((letter, i) => (
+        <span key={i} style={{ '--hue': letters[i]?.hue ?? 140 } as CSSProperties}>
+          {still ? letter : (letters[i]?.glyph ?? letter)}
+        </span>
+      ))}
     </span>
   );
 }
 
 /**
- * A seat's name on screen (lib/names.ts): a hacker's scrambles like a terminal's, the player
+ * A seat's name on screen (lib/names.ts): a hacker's scrambles in a wandering gradient, the player
  * having typed `tarot.hacker()` in the console (AGENTS.md §6).
  */
 export function SeatName({ view, seat }: { view: RoomView; seat: Seat }) {

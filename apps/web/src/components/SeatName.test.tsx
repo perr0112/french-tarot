@@ -30,22 +30,29 @@ describe('SeatName', () => {
     expect(screen.getByText('Alice')).toBeTruthy();
   });
 
-  it('scrambles a hacker’s name, letter by letter, yet reads it whole', () => {
+  it('scrambles every letter of a hacker’s name, in a wandering gradient, yet reads it whole', () => {
     render(<SeatName view={view(true)} seat={0} />);
     const name = screen.getByRole('img', { name: 'Alice' });
     act(() => vi.advanceTimersByTime(HACKER_TICK_MS));
     const scrambled = name.textContent ?? '';
     expect(scrambled).toHaveLength(5);
     expect(scrambled).not.toBe('Alice');
-    // Without end and without a pause: never the plain name, never twice the same for long, and
-    // every letter is read in its turn.
-    const read = new Set<number>();
-    for (let i = 0; i < 200; i++) {
+    // Without end and without a pause: every letter changes, and so does the gradient.
+    const glyphs = Array.from({ length: 5 }, () => new Set<string>());
+    const gradients = new Set<string>();
+    const hues = () =>
+      [...name.children].map((el) => Number((el as HTMLElement).style.getPropertyValue('--hue')));
+    for (let i = 0; i < 100; i++) {
       act(() => vi.advanceTimersByTime(HACKER_TICK_MS));
-      const shown = name.textContent ?? '';
-      expect(shown).not.toBe('Alice');
-      [...'Alice'].forEach((letter, at) => shown[at] === letter && read.add(at));
+      [...(name.textContent ?? '')].forEach((glyph, at) => glyphs[at]?.add(glyph));
+      gradients.add(hues().join());
+      // A gradient, if a loose one: each letter's hue turns on from the last one's.
+      hues().forEach((hue, at, all) => {
+        const turn = hue - (all[at - 1] ?? hue);
+        if (at > 0) expect(turn >= -7 && turn <= 81).toBe(true);
+      });
     }
-    expect(read.size).toBe(5);
+    expect(glyphs.every((seen) => seen.size > 10)).toBe(true);
+    expect(gradients.size).toBeGreaterThan(50);
   });
 });

@@ -1,4 +1,6 @@
 import type { BidChoice, PoigneeLevel } from '@tarot/engine';
+import type { CardBackName } from '../cards/backs';
+import type { Title } from '../lib/film';
 import type { Season } from '../themes/seasons';
 import type {
   BotSpeed,
@@ -251,6 +253,13 @@ export const fr = {
     label: 'Thème',
     auto: (season: string) => `Auto (${season.toLowerCase()})`,
     animations: 'Animations',
+    back: 'Dos des cartes',
+    backs: {
+      grimaud: 'Grimaud 1898',
+      stars: 'Étoiles',
+      diamonds: 'Losanges',
+      waves: 'Vagues',
+    } satisfies Record<CardBackName, string>,
     seasons: {
       spring: 'Printemps',
       summer: 'Été',
@@ -262,6 +271,49 @@ export const fr = {
   agree: {
     ready: 'Prêt',
     waitingFor: (names: string) => `En attente de : ${names}`,
+  },
+  /** The end-of-session film. */
+  film: {
+    label: 'Le film de la partie',
+    again: 'Revoir le film',
+    skip: 'Passer',
+    end: 'Voir le classement',
+    scenes: {
+      opening: 'Le film de la partie',
+      race: 'La course',
+      highlight: 'Le moment fort',
+      awards: 'Les titres',
+    },
+    titles: {
+      kamikaze: 'Le Kamikaze',
+      daredevil: 'Le Casse-cou',
+      phoenix: 'Le Phénix',
+      wall: 'La Muraille',
+      discreet: 'Le Discret',
+      greedy: 'Le Gourmand',
+      striker: 'Le Coup d’éclat',
+      loyal: 'Le Fidèle',
+    } satisfies Record<Title, string>,
+    why: {
+      kamikaze: (n: number) => `a chuté de ${n}`,
+      daredevil: (n: number) => (n > 1 ? `${n} gardes sans ou contre` : 'une garde sans ou contre'),
+      phoenix: (n: number) => `${n} points remontés`,
+      wall: (n: number) => `${n} points gagnés en défense`,
+      discreet: () => 'n’a jamais pris',
+      greedy: (n: number) => `a pris ${n} fois`,
+      striker: (n: number) => `${n} points d’un coup`,
+      loyal: (n: number) => (n > 1 ? `${n} donnes sans faillir` : 'une donne sans faillir'),
+    } satisfies Record<Title, (n: number) => string>,
+  },
+  souvenir: {
+    label: 'Photo souvenir',
+    open: 'Photo souvenir',
+    close: 'Fermer la photo',
+    title: 'Souvenir de tarot',
+    date: (date: Date) =>
+      date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
+    save: 'Télécharger la photo',
+    failed: 'La photo n’a pas pu être créée.',
   },
   final: {
     title: 'Partie terminée',

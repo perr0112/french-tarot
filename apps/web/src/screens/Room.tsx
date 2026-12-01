@@ -43,6 +43,10 @@ export function Room({ code }: { code: string }) {
     );
   }
 
+  // The film plays when the session ends under this page's eyes, not when one is opened on it.
+  const [played, setPlayed] = useState(false);
+  if (view?.phase === 'playing' && !played) setPlayed(true);
+
   useEffect(() => {
     if (!error) return;
     const timer = setTimeout(dismissError, ERROR_SHOWN_MS);
@@ -95,7 +99,9 @@ export function Room({ code }: { code: string }) {
           onLeave={onLeave}
         />
       )}
-      {view?.phase === 'finished' && <Final view={view} send={send} onLeave={onLeave} />}
+      {view?.phase === 'finished' && (
+        <Final view={view} send={send} onLeave={onLeave} film={played} />
+      )}
     </>
   );
 }
