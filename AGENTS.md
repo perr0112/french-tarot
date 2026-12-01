@@ -300,10 +300,10 @@ Three levels, all strictly using the redacted player view and `getLegalActions`:
 - **Hacker name** (a console easter egg): `tarot.hacker()` makes one's own name scramble like a hacker's terminal, continuously (a band of glyphs goes round it, with no pause), for everyone at the table, until typed again or the session ends; screen readers read the real name.
 - **Reactions**: a seated player may send one of six emoji (😂 👏 😮 😅 🎉 😡), at most one every 2 s; it pops in a bubble at their seat for everyone, for 3 s, and is kept nowhere. Bots do not react.
 - **Faces**: each player wears one of four very simple drawn faces (two boys, two girls), chosen at home or in the lobby, remembered in their browser and shown to everyone; a player who chose none gets one nobody wears yet, a bot a robot's.
-- **Table keys** (`?` lists them; ignored while typing, through the room so the whole table sees them, kept nowhere but the bets, never touching cards or scores; bots use none):
+- **Legendary face** (a console easter egg): `tarot.legende()`, in a room, puts on a fifth face, found in no picker and never given, for everyone to see; typed again, or a plain face chosen, it is taken off. Remembered in the browser, like the others; it changes nothing in the game.
+- **Table keys** (`?` lists them; ignored while typing, through the room so the whole table sees them, kept nowhere, never touching cards or scores; bots use none):
   - **T** strikes the table: the board shakes, the more players strike within 2 s the harder; once a second per player.
   - **C**, held, draws on the mat in one's own chalk colour, each piece gone after 5 s; refused during the bidding and the king call, where a drawing could tell a hand.
-  - **P** bets in secret, once a deal and during its first three tricks, that the contract will be made or fail; others see only that one has bet. Once the deal is over every bet is shown, the right ones crowned.
   - **E** sends a snail across the mat with the name of the player who is thinking (never oneself), one every 8 s for the table.
 - **Declarations are proposed at the right moment**: when a poignée is possible, the UI offers to declare it and lets the player pick which trumps to show (Excuse handling per §3.6). Same for chelem announcement before the first card.
 - Clear indications of: dealer, current speaker/player, contract and taker, called king (5p, once revealed), shown poignées, chien (when revealed).

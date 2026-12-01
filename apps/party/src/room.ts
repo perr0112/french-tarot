@@ -28,14 +28,12 @@ import {
   POIGNEE_PAUSE_MS,
   REACTION_INTERVAL_MS,
   THROW_INTERVAL_MS,
-  BET_TRICKS,
   CHALK_INTERVAL_MS,
   FACES,
   FACE_INTERVAL_MS,
   KNOCK_INTERVAL_MS,
   KNOCK_TOGETHER_MS,
   SNAIL_INTERVAL_MS,
-  type BetsView,
   type Face,
   TRICK_PAUSE_MS,
   type Reaction,
@@ -116,8 +114,6 @@ export interface RoomState {
   readonly favoured?: Seat | null;
   /** How many trumps that hand holds exactly, if asked for. */
   readonly favouredTrumps?: number | undefined;
-  /** Bets on the deal in play (made or failed), by seat; absent in old rooms. */
-  readonly bets?: readonly { readonly seat: Seat; readonly made: boolean }[];
   /** A poignée being shown to the table: nobody plays until then; absent in old rooms. */
   readonly poigneeHold?: { readonly seat: Seat; readonly until: number } | null;
   readonly lastActivity: number;
@@ -277,8 +273,6 @@ function handleMessage(
       return snail(room, me, env);
     case 'chalk':
       return chalk(room, me, connection, message, env);
-    case 'bet':
-      return done(bet(room, me, message.made));
     case 'hacker':
       return { room: replace(room, me, { ...me, hacker: me.hacker !== true }), replies: [] };
     case 'autoplay':
@@ -427,8 +421,6 @@ function leave(room: RoomState, leaving: Participant, env: RoomEnv): RoomState {
   const seat = leaving.seat;
   // A host code was for the player, not for the bot taking the seat.
   if (seat !== null && room.favoured === seat) room = { ...room, favoured: null };
-  // Nor was their bet.
-  room = { ...room, bets: (room.bets ?? []).filter((b) => b.seat !== seat) };
   if (room.phase !== 'playing' || seat === null) {
     // Their « Rejouer » was theirs: whoever takes the seat accepts for themselves.
     const continued = room.continued.filter((s) => s !== seat);
@@ -586,7 +578,6 @@ function dealNext(room: RoomState, env: RoomEnv): RoomState {
     favoured: null,
     favouredTrumps: undefined,
     poigneeHold: null,
-    bets: [],
   };
 }
 
@@ -786,36 +777,6 @@ function chalk(
   );
 }
 
-/** Whether `seat` may still bet on the contract in play. */
-const mayBet = (room: RoomState, seat: Seat): boolean => {
-  const deal = room.session?.deal;
-  return (
-    room.phase === 'playing' &&
-    deal?.phase === 'playing' &&
-    deal.tricks.length < BET_TRICKS &&
-    !(room.bets ?? []).some((b) => b.seat === seat)
-  );
-};
-
-/** A secret bet on the contract (AGENTS.md §6): one a deal, in its first tricks, for fun. */
-function bet(room: RoomState, me: Participant, made: boolean): RoomState | ServerErrorCode {
-  if (me.seat === null) return 'NOT_SEATED';
-  if (!mayBet(room, me.seat)) return 'BET_CLOSED';
-  return { ...room, bets: [...(room.bets ?? []), { seat: me.seat, made }] };
-}
-
-function betsView(room: RoomState, seat: Seat | null): BetsView {
-  const bets = room.bets ?? [];
-  const deal = room.currentDeal;
-  const result = deal?.phase === 'finished' ? deal.result : null;
-  return {
-    open: seat !== null && mayBet(room, seat),
-    placed: bets.map((b) => b.seat),
-    mine: bets.find((b) => b.seat === seat)?.made ?? null,
-    revealed: result ? bets.map((b) => ({ ...b, right: b.made === result.made })) : null,
-  };
-}
-
 /** Whether `me` may abandon the deal: seated, alone with bots, a deal in progress. */
 function mayAbandonDeal(room: RoomState, me: Participant): boolean {
   return (
@@ -850,7 +811,6 @@ function abandonDeal(room: RoomState, me: Participant, env: RoomEnv): RoomState 
     memories: Array.from({ length: room.options.players }, emptyMemory),
     turnSince: env.now,
     poigneeHold: null,
-    bets: [],
   };
 }
 
@@ -1047,7 +1007,6 @@ export function roomViewFor(room: RoomState, token: string, now: number): RoomVi
     },
     deal: me.seat !== null && room.currentDeal ? getPlayerView(room.currentDeal, me.seat) : null,
     poigneeShown: poigneeShown(room, now),
-    bets: betsView(room, me.seat),
     canAbandonDeal: mayAbandonDeal(room, me),
     replayReady: room.phase === 'finished' ? room.continued : null,
   };

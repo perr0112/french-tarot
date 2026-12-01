@@ -53,6 +53,21 @@ describe('faces', () => {
   });
 });
 
+describe('the legendary face', () => {
+  it('is worn by who asks for it, shown to all, and never given', () => {
+    const h = new RoomHarness();
+    h.join('c0', 'Alice');
+    h.send('c0', { type: 'face', face: 'legendary' });
+    ['Bob', 'Carl', 'Dan'].forEach((name, i) => h.join(`c${i + 1}`, name));
+    expect(h.view('c1').seats.map((s) => (s.kind === 'human' ? s.face : null))).toEqual([
+      'legendary',
+      'boyShort',
+      'boyCurly',
+      'girlLong',
+    ]);
+  });
+});
+
 describe('a fist on the table', () => {
   it('shakes it for all, the more so as players strike together', () => {
     const h = table();
@@ -99,30 +114,5 @@ describe('chalk', () => {
     expect(of(h, 'c1', 'chalk')).toEqual([{ type: 'chalk', seat: 0, points: [[10, 20]] }]);
     expect(of(h, 'c0', 'chalk')).toHaveLength(0);
     expect(h.lastPersist).toBe(false);
-  });
-});
-
-describe('bets on the contract', () => {
-  it('stay secret until the deal is over, then say who was right', () => {
-    const h = table();
-    h.send('c1', { type: 'bet', made: false });
-    expect(h.lastError('c1')).toBe('BET_CLOSED');
-    playUntil(h, () => h.view('c0').deal?.phase === 'playing');
-    h.send('c1', { type: 'bet', made: false });
-    expect(h.view('c0').bets).toEqual({ open: true, placed: [1], mine: null, revealed: null });
-    expect(h.view('c1').bets).toEqual({ open: false, placed: [1], mine: false, revealed: null });
-    // One bet a deal.
-    h.send('c1', { type: 'bet', made: true });
-    expect(h.lastError('c1')).toBe('BET_CLOSED');
-    // Too late after three tricks.
-    const tricks = () => h.view('c0').deal?.tricksWon.reduce((a, b) => a + b, 0) ?? 0;
-    playUntil(h, () => tricks() === 3);
-    expect(h.view('c0').bets.open).toBe(false);
-    playUntil(h, () => h.view('c0').deal?.phase === 'finished');
-    const made = h.view('c0').session?.history.at(-1)?.result?.made;
-    expect(h.view('c0').bets.revealed).toEqual([{ seat: 1, made: false, right: made === false }]);
-    // The next deal starts afresh.
-    ['c0', 'c1'].forEach((c) => h.send(c, { type: 'continue' }));
-    expect(h.view('c0').bets.placed).toEqual([]);
   });
 });

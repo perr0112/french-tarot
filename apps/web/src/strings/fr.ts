@@ -2,7 +2,7 @@ import type { BidChoice, PoigneeLevel } from '@tarot/engine';
 import type { Season } from '../themes/seasons';
 import type {
   BotSpeed,
-  Face,
+  FACES,
   Reaction,
   SeatBotLevel,
   ServerErrorCode,
@@ -42,34 +42,24 @@ export const fr = {
     stay: 'Rester',
   },
   faces: {
+    legendaryOn: 'Visage légendaire activé. Retapez tarot.legende() pour le retirer.',
+    legendaryOff: 'Visage légendaire retiré.',
     label: 'Votre visage',
     names: {
       boyShort: 'Garçon aux cheveux courts',
       boyCurly: 'Garçon aux cheveux bouclés',
       girlLong: 'Fille aux cheveux longs',
       girlBun: 'Fille au chignon',
-    } satisfies Record<Face, string>,
+    } satisfies Record<(typeof FACES)[number], string>,
   },
   /** The table's keys. */
   shortcuts: {
     title: 'Raccourcis clavier',
     knock: 'Taper du poing sur la table',
     chalk: 'Maintenir pour dessiner à la craie',
-    bet: 'Parier sur le contrat',
     snail: 'Envoyer un escargot à qui réfléchit',
     knocked: (name: string) => `${name} tape du poing sur la table`,
     snailFor: (name: string) => `Un escargot passe pour ${name}`,
-    betTitle: 'Pari secret',
-    betHint: 'Le contrat sera-t-il réussi ? Sans effet sur le score.',
-    betClosed: 'Les paris sont ouverts pendant les trois premiers plis.',
-    myBet: (choice: string) => `Votre pari : ${choice.toLowerCase()}.`,
-    made: 'Réussi',
-    failed: 'Chuté',
-    hasBet: 'a parié',
-    bets: 'Paris',
-    right: 'Pari gagné',
-    betLine: (name: string, choice: string, right: boolean) =>
-      `${name} — ${choice} (${right ? 'pari gagné' : 'pari perdu'})`,
   },
   throws: {
     open: (name: string) => `Lancer quelque chose sur ${name}`,
@@ -299,7 +289,6 @@ export const fr = {
     NOT_SEATED: "Vous n'êtes pas assis à la table.",
     REPLACED_BY_NEW_CONNECTION: 'Cette table a été ouverte ailleurs.',
     ABANDON_NOT_ALLOWED: 'On ne peut redonner que seul à la table avec des bots.',
-    BET_CLOSED: 'Les paris ne sont pas ouverts.',
     POIGNEE_SHOWN: 'Une poignée est montrée à la table : un instant.',
     NO_DEAL_IN_PROGRESS: "Aucune donne n'est en cours.",
     DEAL_IN_PROGRESS: 'Une donne est déjà en cours.',

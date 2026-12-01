@@ -22,7 +22,10 @@ export const THROW_INTERVAL_MS = 3000;
 
 /** The faces a player may wear at the table (AGENTS.md §6). */
 export const FACES = ['boyShort', 'boyCurly', 'girlLong', 'girlBun'] as const;
-export type Face = (typeof FACES)[number];
+/** Those, and the legendary one: never offered, only worn by its console command. */
+export const LEGENDARY_FACE = 'legendary';
+export const WORN_FACES = [...FACES, LEGENDARY_FACE] as const;
+export type Face = (typeof WORN_FACES)[number];
 
 /** A player changes face at most this often. */
 export const FACE_INTERVAL_MS = 300;
@@ -38,8 +41,6 @@ export const CHALK_INTERVAL_MS = 100;
 export const MAX_CHALK_POINTS = 40;
 /** Chalk points lie on the mat, from 0 to this on both axes. */
 export const CHALK_SPAN = 1000;
-/** Bets on the contract (key P) are taken until this many tricks have been played. */
-export const BET_TRICKS = 3;
 export type BotSpeed = (typeof BOT_SPEEDS)[number];
 
 /** Room options set by the host before a session starts (AGENTS.md §5). */

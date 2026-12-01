@@ -9,19 +9,6 @@ import type { Face, Reaction, RoomOptions, SeatBotLevel, ThrowItem } from './opt
 
 export type RoomPhase = 'lobby' | 'playing' | 'finished';
 
-/** The bets on the contract in play (key P): secret until the deal is over. */
-export interface BetsView {
-  /** Whether this player may bet now. */
-  readonly open: boolean;
-  /** Who has bet, what they said staying secret. */
-  readonly placed: readonly Seat[];
-  /** This player's own bet. */
-  readonly mine: boolean | null;
-  /** Once the deal is played out: every bet, and whether it was right. */
-  readonly revealed:
-    readonly { readonly seat: Seat; readonly made: boolean; readonly right: boolean }[] | null;
-}
-
 export type RoomErrorCode =
   | 'INVALID_MESSAGE'
   | 'NOT_JOINED'
@@ -36,7 +23,6 @@ export type RoomErrorCode =
   | 'NOT_SEATED'
   | 'ABANDON_NOT_ALLOWED'
   | 'POIGNEE_SHOWN'
-  | 'BET_CLOSED'
   | 'REPLACED_BY_NEW_CONNECTION';
 
 /** Every error a client may receive: room, session or engine rules. */
@@ -83,7 +69,6 @@ export interface RoomView {
   readonly deal: PlayerView | null;
   /** The seat whose poignée is being shown to the table (the game is held), or null. */
   readonly poigneeShown: Seat | null;
-  readonly bets: BetsView;
   /** This player may drop the deal in progress for a new one (« Redonner », AGENTS.md §5). */
   readonly canAbandonDeal: boolean;
   /** Once the session is over: the seats whose players accepted to play again; else null. */

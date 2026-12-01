@@ -3,7 +3,8 @@ import { CHALK_INTERVAL_MS } from '@tarot/protocol';
 import type { RoomView } from '@tarot/protocol';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FacePicker } from '../components/Face';
+import { FaceIcon, FacePicker } from '../components/Face';
+import { storage } from '../net/storage';
 import { NO_FUN } from '../hooks/useTableFun';
 import { dealWith, roomView, takes, playOut } from '../testing/views';
 import { Table } from './Table';
@@ -11,10 +12,6 @@ import { Table } from './Table';
 const hand = ALL_CARDS.slice(0, 18);
 const playing = () =>
   playOut(takes(dealWith(hand), 'gardeContre'), [[0, { type: 'decideChelem', announce: false }]]);
-const bets = (change: Partial<RoomView['bets']>): Partial<RoomView> => ({
-  bets: { open: false, placed: [], mine: null, revealed: null, ...change },
-});
-
 function show(view: RoomView = roomView(playing())) {
   const send = vi.fn();
   const { container } = render(<Table view={view} send={send} />);
@@ -48,24 +45,6 @@ describe("the table's keys", () => {
     const list = screen.getByRole('region', { name: 'Raccourcis clavier' });
     fireEvent.keyDown(list, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Raccourcis clavier' })).toBeNull();
-  });
-
-  it('bet in secret, then say the bet is placed', () => {
-    const { send } = show(roomView(playing(), 0, bets({ open: true })));
-    press('p');
-    fireEvent.click(screen.getByRole('button', { name: 'Chuté' }));
-    expect(send).toHaveBeenCalledWith({ type: 'bet', made: false });
-  });
-
-  it('say when the bets are closed', () => {
-    show();
-    press('p');
-    expect(screen.getByText(/trois premiers plis/)).toBeTruthy();
-  });
-
-  it('crown the right bets once revealed', () => {
-    show(roomView(playing(), 0, bets({ revealed: [{ seat: 2, made: true, right: true }] })));
-    expect(screen.getByRole('img', { name: 'Pari gagné' })).toBeTruthy();
   });
 });
 
@@ -133,5 +112,26 @@ describe('the faces', () => {
     ).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Garçon aux cheveux bouclés' }));
     expect(onChange).toHaveBeenCalledWith('boyCurly');
+  });
+});
+
+describe('the legendary face', () => {
+  it('is drawn apart, and never among the faces to choose', () => {
+    const { container } = render(<FaceIcon face="legendary" />);
+    expect(container.querySelector('[data-face="legendary"]')).toBeTruthy();
+    render(<FacePicker value="legendary" onChange={vi.fn()} />);
+    expect(screen.getAllByRole('button')).toHaveLength(4);
+  });
+
+  it('is put on and taken off, the face chosen before coming back', () => {
+    storage.saveFace('girlLong');
+    expect(storage.toggleLegendary()).toBe('legendary');
+    expect(storage.face()).toBe('legendary');
+    expect(storage.toggleLegendary()).toBe('girlLong');
+    // Choosing a plain face takes it off too.
+    storage.toggleLegendary();
+    storage.saveFace('boyCurly');
+    expect(storage.face()).toBe('boyCurly');
+    localStorage.clear();
   });
 });

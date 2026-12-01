@@ -1,4 +1,4 @@
-import { FACES, type Face } from '@tarot/protocol';
+import { FACES, LEGENDARY_FACE, type Face } from '@tarot/protocol';
 
 /** Per-viewer conveniences kept in localStorage; every access may fail (private mode). */
 const safe = <T>(read: () => T, fallback: T): T => {
@@ -12,6 +12,10 @@ const safe = <T>(read: () => T, fallback: T): T => {
 const tokenKey = (code: string) => `tarot:token:${code}`;
 const NICKNAME_KEY = 'tarot:nickname';
 const FACE_KEY = 'tarot:face';
+const LEGENDARY_KEY = 'tarot:legendary';
+
+const plainFace = (): Face | null =>
+  FACES.find((face) => face === safe(() => localStorage.getItem(FACE_KEY), null)) ?? null;
 
 export const storage = {
   token: (code: string) => safe(() => localStorage.getItem(tokenKey(code)), null),
@@ -22,8 +26,22 @@ export const storage = {
   saveNickname: (nickname: string) =>
     safe(() => localStorage.setItem(NICKNAME_KEY, nickname), undefined),
   face: (): Face | null =>
-    FACES.find((face) => face === safe(() => localStorage.getItem(FACE_KEY), null)) ?? null,
-  saveFace: (face: Face) => safe(() => localStorage.setItem(FACE_KEY, face), undefined),
+    safe(() => localStorage.getItem(LEGENDARY_KEY), null) !== null ? LEGENDARY_FACE : plainFace(),
+  /** A plain face chosen: the legendary one, if worn, is taken off. */
+  saveFace: (face: Face) =>
+    safe(() => {
+      localStorage.removeItem(LEGENDARY_KEY);
+      localStorage.setItem(FACE_KEY, face);
+    }, undefined),
+  /** Puts the legendary face on, or takes it off for the plain one chosen before. */
+  toggleLegendary: (): Face => {
+    const on = storage.face() !== LEGENDARY_FACE;
+    safe(() => {
+      if (on) localStorage.setItem(LEGENDARY_KEY, '1');
+      else localStorage.removeItem(LEGENDARY_KEY);
+    }, undefined);
+    return on ? LEGENDARY_FACE : (plainFace() ?? FACES[0]);
+  },
 };
 
 /** Room codes avoid look-alike characters (0/O, 1/I/L). */

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 export interface Shortcuts {
   readonly onKnock: () => void;
   readonly onSnail: () => void;
-  readonly onBet: () => void;
   readonly onHelp: () => void;
 }
 
@@ -13,7 +12,7 @@ const typing = (target: EventTarget | null) =>
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 /**
- * The table's keys (AGENTS.md §6): T, E, P and ?, and C while it is held (the answer). None
+ * The table's keys (AGENTS.md §6): T, E and ?, and C while it is held (the answer). None
  * while typing, with a modifier, or when `enabled` is false (no seat at the table).
  */
 export function useShortcuts(enabled: boolean, shortcuts: Shortcuts): boolean {
@@ -38,7 +37,6 @@ export function useShortcuts(enabled: boolean, shortcuts: Shortcuts): boolean {
       const key = event.key.toLowerCase();
       if (key === 't') latest.current.onKnock();
       else if (key === 'e') latest.current.onSnail();
-      else if (key === 'p') latest.current.onBet();
       else if (key === '?') latest.current.onHelp();
       else if (key === 'c') {
         chalkCode = event.code;

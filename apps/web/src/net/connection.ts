@@ -1,4 +1,5 @@
 import type { ClientMessage, RoomView, ServerErrorCode, ServerMessage } from '@tarot/protocol';
+import { LEGENDARY_FACE } from '@tarot/protocol';
 import PartySocket from 'partysocket';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Seat } from '@tarot/engine';
@@ -137,11 +138,18 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
     const host = window as Window & {
       tarot?: ((code: string) => void) & {
         hacker: () => void;
+        legende: () => void;
         atouts: (count: number, code: string) => void;
       };
     };
     host.tarot = Object.assign((secret: string) => send({ type: 'code', code: String(secret) }), {
       hacker: () => send({ type: 'hacker' }),
+      // The legendary face, found nowhere else: on, or off.
+      legende: () => {
+        const face = storage.toggleLegendary();
+        send({ type: 'face', face });
+        console.info(fr.faces[face === LEGENDARY_FACE ? 'legendaryOn' : 'legendaryOff']);
+      },
       atouts: (count: number, secret: string) => {
         const valid = Number.isInteger(count) && count >= 0 && count <= 21 && Boolean(secret);
         if (valid) send({ type: 'code', code: String(secret), trumps: count });

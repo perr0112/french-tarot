@@ -7,7 +7,7 @@ import type { ShownReaction } from '../hooks/useReactions';
 import { seatFacts } from '../lib/seatFacts';
 import { fr } from '../strings/fr';
 import { CardStrip } from './CardStrip';
-import { CrownIcon, FistIcon, SeatFace } from './Face';
+import { FistIcon, SeatFace } from './Face';
 import { ScoreChip } from './ScoreChip';
 import { SeatName } from './SeatName';
 import { ThrowPicker, type PickerAnchor } from './Throws';
@@ -113,11 +113,6 @@ export function SeatBadge({
             <FistIcon />
           </span>
         )}
-        {facts.betRight && (
-          <span className={styles.crown} role="img" aria-label={fr.shortcuts.right}>
-            <CrownIcon />
-          </span>
-        )}
       </span>
       <div className={styles.body}>
         <span className={styles.name} title={facts.name}>
@@ -137,7 +132,6 @@ export function SeatBadge({
             ))}
           </span>
         )}
-        {facts.hasBet && <span className={styles.meta}>{fr.shortcuts.hasBet}</span>}
         {facts.status && <span className={styles.status}>{facts.status}</span>}
         {calledCard && (
           <CardStrip

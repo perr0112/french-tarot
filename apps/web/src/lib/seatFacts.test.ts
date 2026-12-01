@@ -30,8 +30,6 @@ describe('seatFacts', () => {
       ecartTrumps: [],
       calledCard: null,
       alone: false,
-      hasBet: false,
-      betRight: false,
     });
     expect(seatFacts(view, 0)).toMatchObject({ you: true, bid: 'Garde', cards: null });
   });

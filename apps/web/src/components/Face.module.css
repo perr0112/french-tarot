@@ -37,3 +37,21 @@
   width: var(--space-5);
   height: var(--space-5);
 }
+
+/* The legendary face: ringed in its own gold, its rays turning slowly. */
+.legendary {
+  box-shadow:
+    0 0 0 var(--border-thick) var(--color-legendary),
+    0 0 var(--space-3) var(--color-legendary);
+}
+
+.rays {
+  transform-origin: 24px 24px;
+  animation: turn 14s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

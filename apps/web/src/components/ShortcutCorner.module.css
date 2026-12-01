@@ -37,21 +37,6 @@
   --focus-ring-color: var(--color-ink);
 }
 
-.title {
-  margin: 0;
-  font-weight: var(--weight-emphasis);
-}
-
-.panel > p {
-  margin: 0;
-}
-
-.choices {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
 .keys {
   list-style: none;
   margin: 0;
@@ -77,13 +62,8 @@ button.key {
   cursor: pointer;
 }
 
-button.key:hover:enabled {
+button.key:hover {
   background: var(--color-surface-muted);
-}
-
-button.key:disabled {
-  color: var(--color-ink-muted);
-  cursor: default;
 }
 
 .key kbd {

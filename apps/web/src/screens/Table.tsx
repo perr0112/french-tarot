@@ -10,7 +10,7 @@ import { InfoBar } from '../components/InfoBar';
 import { Mat } from '../components/Mat';
 import { ScoreCorner } from '../components/ScoreCorner';
 import { SeatBadge } from '../components/SeatBadge';
-import { ShortcutCorner, type OpenPanel } from '../components/ShortcutCorner';
+import { ShortcutCorner } from '../components/ShortcutCorner';
 import { Knocks, Snails } from '../components/TableFun';
 import { useShortcuts } from '../hooks/useShortcuts';
 import { NO_FUN, type TableFun } from '../hooks/useTableFun';
@@ -158,18 +158,16 @@ export function Table({
   // The table's keys (AGENTS.md §6). No chalk while a drawing could tell a hand.
   // A decision opening closes the panel: the decision comes first.
   const step = template?.type ?? 'none';
-  const [opened, setOpened] = useState<{ panel: OpenPanel; step: string }>({ panel: null, step });
+  const [opened, setOpened] = useState({ panel: false, step });
   // A card to play covers nothing; only a decision's panel does.
-  const panel =
-    opened.step === step || step === 'none' || step === 'playCard' ? opened.panel : null;
-  const openPanel = useCallback((next: OpenPanel) => setOpened({ panel: next, step }), [step]);
+  const panel = opened.panel && (opened.step === step || step === 'none' || step === 'playCard');
+  const openPanel = useCallback((next: boolean) => setOpened({ panel: next, step }), [step]);
   const knock = () => send({ type: 'knock' });
   const snail = () => send({ type: 'snail' });
   const chalkHeld = useShortcuts(view.you.seat !== null, {
     onKnock: knock,
     onSnail: snail,
-    onBet: () => openPanel(panel === 'bet' ? null : 'bet'),
-    onHelp: () => openPanel(panel === 'help' ? null : 'help'),
+    onHelp: () => openPanel(!panel),
   });
   const chalkAllowed =
     deal !== null && deal.phase !== 'bidding' && deal.phase !== 'kingCall' && !showsResult;
@@ -278,14 +276,7 @@ export function Table({
         />
         {view.you.seat !== null && (
           <div className={styles.react}>
-            <ShortcutCorner
-              view={view}
-              open={panel}
-              onOpen={openPanel}
-              onKnock={knock}
-              onSnail={snail}
-              onBet={(made) => send({ type: 'bet', made })}
-            />
+            <ShortcutCorner open={panel} onOpen={openPanel} onKnock={knock} onSnail={snail} />
             <ReactionPicker
               // A decision opening closes the row: the decision comes first.
               key={`reactions-${template?.type ?? 'none'}`}

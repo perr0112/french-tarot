@@ -1,6 +1,7 @@
-import { FACES, type Face } from '@tarot/protocol';
+import { FACES, LEGENDARY_FACE, type Face } from '@tarot/protocol';
 import type { RoomView } from '@tarot/protocol';
 import type { Seat } from '@tarot/engine';
+import { useStill } from '../lib/theme';
 import { fr } from '../strings/fr';
 import styles from './Face.module.css';
 
@@ -9,7 +10,10 @@ const LINE = { stroke: INK, strokeWidth: 2, strokeLinejoin: 'round' as const };
 
 /** Each face's skin, hair and collar, its hair behind and in front of the head. */
 const LOOKS: Readonly<
-  Record<Face, { skin: string; hair: string; shirt: string; back?: string; front: string }>
+  Record<
+    (typeof FACES)[number],
+    { skin: string; hair: string; shirt: string; back?: string; front: string }
+  >
 > = {
   boyShort: {
     skin: '#F3C9A5',
@@ -40,6 +44,70 @@ const LOOKS: Readonly<
   },
 };
 
+const RAYS = Array.from({ length: 12 }, (_, i) => i * 30);
+
+/**
+ * The legendary face (`tarot.legende()`): a masked sovereign in night blue and gold, a star on
+ * the brow, golden rays turning slowly behind (still with less motion or « Animations » off).
+ */
+function LegendaryFace({ className }: { className?: string | undefined }) {
+  const still = useStill();
+  return (
+    <svg
+      className={`${styles.face} ${styles.legendary} ${className ?? ''}`}
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+      data-face={LEGENDARY_FACE}
+    >
+      <rect width="48" height="48" fill="#2A1B52" />
+      <g className={still ? undefined : styles.rays}>
+        {RAYS.map((angle) => (
+          <path
+            key={angle}
+            d="M24 24 L21.5 -8 L26.5 -8 Z"
+            fill="#F2C14E"
+            opacity="0.55"
+            transform={`rotate(${angle} 24 24)`}
+          />
+        ))}
+      </g>
+      <path d="M6 48 C7 24 12 9 24 9 C36 9 41 24 42 48 Z" fill="#3D2A78" {...LINE} />
+      <path
+        d="M13 26 C13 17 18 14 24 14 C30 14 35 17 35 26 C35 34 30 41 24 41 C18 41 13 34 13 26 Z"
+        fill="#F2C14E"
+        {...LINE}
+      />
+      <path d="M24 14 C30 14 35 17 35 26 C35 34 30 41 24 41 Z" fill="#D99A2B" />
+      <path
+        d="M15.5 25 L22 27 L16.5 29 Z M32.5 25 L26 27 L31.5 29 Z"
+        fill="#7CF5FF"
+        stroke={INK}
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M24 28 V33 M20 36 H28"
+        fill="none"
+        stroke={INK}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M12 16 L10 3 L17 9 L24 1 L31 9 L38 3 L36 16 C28 13 20 13 12 16 Z"
+        fill="#FFD966"
+        {...LINE}
+      />
+      <path
+        d="M24 5.5 L25.6 9 L29 10.5 L25.6 12 L24 15.5 L22.4 12 L19 10.5 L22.4 9 Z"
+        fill="#7CF5FF"
+        stroke={INK}
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /** A very simple face (AGENTS.md §6), or a bot's: decoration beside a name that says who it is. */
 export function FaceIcon({
   face,
@@ -48,6 +116,7 @@ export function FaceIcon({
   face: Face | 'bot';
   className?: string | undefined;
 }) {
+  if (face === LEGENDARY_FACE) return <LegendaryFace className={className} />;
   const look = face === 'bot' ? null : LOOKS[face];
   return (
     <svg
@@ -120,15 +189,6 @@ export function FacePicker({
         </button>
       ))}
     </div>
-  );
-}
-
-/** On who bet right. */
-export function CrownIcon() {
-  return (
-    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 19 L2 7 L8 12 L12 4 L16 12 L22 7 L21 19 Z" fill="#E2B04A" {...LINE} />
-    </svg>
   );
 }
 
