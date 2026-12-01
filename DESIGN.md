@@ -112,7 +112,7 @@ CSS variables: `--width-*`, `--card-*` (card values are widths; height = width �
 | `card-mini`           | 32 px                              | Mini cards under a seat (poignée, écart trumps)            |
 | `card-chip`           | 36 px                              | Poignée chooser chips                                      |
 
-- **Breakpoint**: one only, `compact` = 600 px (`@media (max-width: 600px)`). Media queries cannot read CSS variables, so the value is exported once as `breakpoints.compact` in `tokens.ts`; CSS repeats the literal 600px and nothing else.
+- **Breakpoint**: one only (but for the table's bottom row and badges, which also change at 860 and 1000 px, see §5), `compact` = 600 px (`@media (max-width: 600px)`). Media queries cannot read CSS variables, so the value is exported once as `breakpoints.compact` in `tokens.ts`; CSS repeats the literal 600px and nothing else.
 
 ### 3.5 Focus, selection, accent
 

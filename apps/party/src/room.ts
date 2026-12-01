@@ -31,6 +31,7 @@ import {
   BET_TRICKS,
   CHALK_INTERVAL_MS,
   FACES,
+  FACE_INTERVAL_MS,
   KNOCK_INTERVAL_MS,
   KNOCK_TOGETHER_MS,
   SNAIL_INTERVAL_MS,
@@ -78,6 +79,7 @@ export interface Participant {
   readonly face?: Face | undefined;
   /** When this player last struck the table, sent a snail, drew: in memory only. */
   readonly knockedAt?: number;
+  readonly faceAt?: number;
   readonly snailAt?: number;
   readonly chalkAt?: number;
   /** Whether this player's name scrambles like a hacker's; absent in old rooms. */
@@ -265,11 +267,14 @@ function handleMessage(
     case 'throw':
       return throwAt(room, me, connection, message.target, message.item, env);
     case 'face':
-      return done(replace(room, me, { ...me, face: message.face }));
+      // Each change is saved and shown to all: not more often than one clicks.
+      if (me.face === message.face || env.now - (me.faceAt ?? -Infinity) < FACE_INTERVAL_MS)
+        return dropped(room);
+      return done(replace(room, me, { ...me, face: message.face, faceAt: env.now }));
     case 'knock':
-      return knock(room, me, connection, env);
+      return knock(room, me, env);
     case 'snail':
-      return snail(room, me, connection, env);
+      return snail(room, me, env);
     case 'chalk':
       return chalk(room, me, connection, message, env);
     case 'bet':
@@ -331,7 +336,12 @@ function join(
       });
     }
     replies.push(reply(connection, { type: 'welcome', token: known.token }));
-    const back = replace(room, known, { ...known, connection, disconnectedAt: null });
+    const back = replace(room, known, {
+      ...known,
+      connection,
+      disconnectedAt: null,
+      face: message.face ?? known.face,
+    });
     // Once the session is over, everyone else may have accepted to play again meanwhile.
     const next =
       room.phase === 'lobby'
@@ -724,9 +734,9 @@ const notPlaying = (room: RoomState, me: Participant): ServerErrorCode | null =>
   me.seat === null ? 'NOT_SEATED' : room.phase !== 'playing' ? 'WRONG_ROOM_PHASE' : null;
 
 /** A fist on the table (AGENTS.md §6): the more players strike together, the more it shakes. */
-function knock(room: RoomState, me: Participant, connection: string, env: RoomEnv): Outcome {
+function knock(room: RoomState, me: Participant, env: RoomEnv): Outcome {
   const error = notPlaying(room, me);
-  if (error !== null || me.seat === null) return refuse(room, connection, error ?? 'NOT_SEATED');
+  if (error !== null || me.seat === null) return dropped(room);
   if (me.knockedAt !== undefined && env.now - me.knockedAt < KNOCK_INTERVAL_MS)
     return dropped(room);
   const next = replace(room, me, { ...me, knockedAt: env.now });
@@ -737,9 +747,9 @@ function knock(room: RoomState, me: Participant, connection: string, env: RoomEn
 }
 
 /** A snail for whoever's turn it is, but oneself (AGENTS.md §6); one at a time on the table. */
-function snail(room: RoomState, me: Participant, connection: string, env: RoomEnv): Outcome {
+function snail(room: RoomState, me: Participant, env: RoomEnv): Outcome {
   const error = notPlaying(room, me);
-  if (error !== null || me.seat === null) return refuse(room, connection, error ?? 'NOT_SEATED');
+  if (error !== null || me.seat === null) return dropped(room);
   const target = room.session?.deal?.turn ?? null;
   const crossing = room.participants.some(
     (p) => p.snailAt !== undefined && env.now - p.snailAt < SNAIL_INTERVAL_MS,
@@ -747,7 +757,6 @@ function snail(room: RoomState, me: Participant, connection: string, env: RoomEn
   if (target === null || target === me.seat || crossing) return dropped(room);
   return passing(replace(room, me, { ...me, snailAt: env.now }), {
     type: 'snail',
-    from: me.seat,
     target,
   });
 }
@@ -764,7 +773,7 @@ function chalk(
   env: RoomEnv,
 ): Outcome {
   const error = notPlaying(room, me);
-  if (error !== null || me.seat === null) return refuse(room, connection, error ?? 'NOT_SEATED');
+  if (error !== null || me.seat === null) return dropped(room);
   const phase = room.currentDeal?.phase;
   if (phase === 'bidding' || phase === 'kingCall') return dropped(room);
   // A little under the pace, so a network's jitter drops no point.
@@ -772,7 +781,7 @@ function chalk(
     return dropped(room);
   return passing(
     replace(room, me, { ...me, chalkAt: env.now }),
-    { type: 'chalk', seat: me.seat, stroke: message.stroke, points: message.points },
+    { type: 'chalk', seat: me.seat, points: message.points },
     connection,
   );
 }

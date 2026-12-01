@@ -7,7 +7,7 @@ import type { ShownReaction } from '../hooks/useReactions';
 import { seatFacts } from '../lib/seatFacts';
 import { fr } from '../strings/fr';
 import { CardStrip } from './CardStrip';
-import { SeatFace } from './Face';
+import { CrownIcon, FistIcon, SeatFace } from './Face';
 import { ScoreChip } from './ScoreChip';
 import { SeatName } from './SeatName';
 import { ThrowPicker, type PickerAnchor } from './Throws';
@@ -109,23 +109,24 @@ export function SeatBadge({
       <span className={styles.portrait}>
         <SeatFace view={view} seat={seat} className={styles.face} />
         {knocking && (
-          <span className={styles.fist} aria-hidden="true">
-            👊
+          <span className={styles.fist}>
+            <FistIcon />
           </span>
         )}
         {facts.betRight && (
           <span className={styles.crown} role="img" aria-label={fr.shortcuts.right}>
-            👑
+            <CrownIcon />
           </span>
         )}
       </span>
       <div className={styles.body}>
-        <span className={styles.name}>
+        <span className={styles.name} title={facts.name}>
           <SeatName view={view} seat={seat} />
-          {facts.you ? ` ${fr.lobby.you}` : ''}
         </span>
         {/* Always there, empty or not: the side seats' names stay level. */}
-        <span className={styles.tags}>{facts.tags.join(' · ')}</span>
+        <span className={styles.tags}>
+          {[...(facts.you ? [fr.lobby.you] : []), ...facts.tags].join(' · ')}
+        </span>
         {facts.bid && <span className={styles.bid}>{facts.bid}</span>}
         {counts.length > 0 && (
           <span className={styles.meta}>

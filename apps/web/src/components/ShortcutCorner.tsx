@@ -27,15 +27,23 @@ export function ShortcutCorner({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const first = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     if (open === null) return;
-    first.current?.focus();
+    // The panel itself, never a button: a key pressed at once places no bet.
+    panel.current?.focus();
     const outside = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) onOpen(null);
     };
     document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
+    const button = toggle.current;
+    const corner = root.current;
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      // Closed by its key: the focus it held goes back to its button.
+      if (document.activeElement === document.body || corner?.contains(document.activeElement))
+        button?.focus();
+    };
   }, [open, onOpen]);
   const close = () => {
     onOpen(null);
@@ -62,10 +70,15 @@ export function ShortcutCorner({
         ?
       </button>
       {open === 'help' && (
-        <section className={`${styles.panel} ${ui.enter}`} aria-label={fr.shortcuts.title}>
+        <section
+          ref={panel}
+          tabIndex={-1}
+          className={`${styles.panel} ${ui.enter}`}
+          aria-label={fr.shortcuts.title}
+        >
           <ul className={styles.keys}>
             <li>
-              <button ref={first} type="button" className={styles.key} onClick={onKnock}>
+              <button type="button" className={styles.key} onClick={onKnock}>
                 <kbd>T</kbd> {fr.shortcuts.knock}
               </button>
             </li>
@@ -93,14 +106,18 @@ export function ShortcutCorner({
         </section>
       )}
       {open === 'bet' && (
-        <section className={`${styles.panel} ${ui.enter}`} aria-label={fr.shortcuts.betTitle}>
+        <section
+          ref={panel}
+          tabIndex={-1}
+          className={`${styles.panel} ${ui.enter}`}
+          aria-label={fr.shortcuts.betTitle}
+        >
           <p className={styles.title}>{fr.shortcuts.betTitle}</p>
           {betting ? (
             <>
               <p className={ui.label}>{fr.shortcuts.betHint}</p>
               <div className={styles.choices}>
                 <button
-                  ref={first}
                   type="button"
                   className={ui.button}
                   onClick={() => {

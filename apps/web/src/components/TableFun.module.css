@@ -24,10 +24,19 @@
 
 /* Each piece fades by itself (useTableFun takes it away then). */
 .line {
-  animation: rub-out 1s linear 4s forwards;
+  /* Its whole life (useTableFun), nearly all of it plain. */
+  animation: rub-out linear forwards;
+}
+
+.lineStill {
+  animation: none;
 }
 
 @keyframes rub-out {
+  80% {
+    opacity: 1;
+  }
+
   to {
     opacity: 0;
   }
@@ -41,7 +50,7 @@
   bottom: calc(var(--space-1) * -1);
   width: calc(100% - var(--snail));
   pointer-events: none;
-  animation: crawl 7s linear forwards;
+  animation: crawl linear forwards;
 }
 
 .still {

@@ -122,3 +122,26 @@ export function FacePicker({
     </div>
   );
 }
+
+/** On who bet right. */
+export function CrownIcon() {
+  return (
+    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 19 L2 7 L8 12 L12 4 L16 12 L22 7 L21 19 Z" fill="#E2B04A" {...LINE} />
+    </svg>
+  );
+}
+
+/** Beside who strikes the table. */
+export function FistIcon() {
+  return (
+    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M4 9 Q4 5 7 6 Q8 3 11 5 Q13 3 15 5 Q19 4 20 8 V14 Q20 20 13 20 Q4 20 4 14 Z"
+        fill="#F3C9A5"
+        {...LINE}
+      />
+      <path d="M8 6 V11 M11.5 5.5 V11 M15 6 V11 M5 13 H13" fill="none" {...LINE} />
+    </svg>
+  );
+}

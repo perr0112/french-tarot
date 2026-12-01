@@ -96,7 +96,7 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
       else if (message.type === 'reaction') addReaction(message.seat, message.emoji);
       else if (message.type === 'throw') addThrow(message.from, message.to, message.item);
       else if (message.type === 'knock') addKnock({ seat: message.seat, power: message.power });
-      else if (message.type === 'snail') addSnail({ from: message.from, target: message.target });
+      else if (message.type === 'snail') addSnail({ target: message.target });
       else if (message.type === 'chalk') addChalk({ seat: message.seat, points: message.points });
       else if (message.type === 'code')
         console.info(fr.code[message.accepted ? 'accepted' : 'refused']);

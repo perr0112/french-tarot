@@ -103,7 +103,7 @@ describe('what the others do', () => {
         fun={{
           ...NO_FUN,
           knocks: [{ id: 1, seat: 2, power: 1 }],
-          snails: [{ id: 1, from: 2, target: 0 }],
+          snails: [{ id: 1, target: 0 }],
           chalk: [
             {
               id: 1,

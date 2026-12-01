@@ -68,7 +68,8 @@ export const fr = {
     hasBet: 'a parié',
     bets: 'Paris',
     right: 'Pari gagné',
-    wrong: 'Pari perdu',
+    betLine: (name: string, choice: string, right: boolean) =>
+      `${name} — ${choice} (${right ? 'pari gagné' : 'pari perdu'})`,
   },
   throws: {
     open: (name: string) => `Lancer quelque chose sur ${name}`,

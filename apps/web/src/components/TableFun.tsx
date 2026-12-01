@@ -1,21 +1,15 @@
 import type { RoomView } from '@tarot/protocol';
 import { useEffect, useRef } from 'react';
-import type { Knock, Snail } from '../hooks/useTableFun';
-import { useMedia } from '../lib/media';
+import { SNAIL_SHOWN_MS, type Knock, type Snail } from '../hooks/useTableFun';
 import { seatName } from '../lib/names';
-import { useAnimations } from '../lib/theme';
+import { useStill } from '../lib/theme';
+import { breakpoints, tokens } from '../design/tokens';
 import { fr } from '../strings/fr';
 import ui from '../design/ui.module.css';
 import styles from './TableFun.module.css';
 
-/** Nothing moves: the system asks for less motion, or the « Animations » switch is off. */
-function useStill(): boolean {
-  const reduced = useMedia('(prefers-reduced-motion: reduce)');
-  const animations = useAnimations();
-  return reduced || !animations;
-}
-
 /** How far the board shakes for one fist, in pixels, and at most. */
+const SHAKE_MS = parseInt(tokens.duration.slow);
 const SHAKE_PX = 4;
 const SHAKE_MAX_PX = 16;
 
@@ -31,15 +25,21 @@ export function Knocks({ view, knocks }: { view: RoomView; knocks: readonly Knoc
     if (id === undefined || still || !board?.animate) return;
     const d = Math.min(power * SHAKE_PX, SHAKE_MAX_PX);
     // The individual properties: the cards' own motion is on `transform` (motion/animate.ts).
-    board.animate(
+    // What is fixed inside the board (a picker, a phone's score sheet) would move with it: then
+    // the mat shakes alone.
+    const fixed =
+      window.matchMedia?.(`(max-width: ${breakpoints.compact}px)`).matches ||
+      board.querySelector('[data-throw-anchor][aria-expanded="true"]') !== null;
+    const shaken = fixed ? board.querySelector<HTMLElement>('[data-mat]') : board;
+    shaken?.animate(
       { translate: ['0 0', `0 ${d}px`, `${d / 2}px ${-d / 2}px`, `${-d / 3}px ${d / 4}px`, '0 0'] },
-      { duration: 360, easing: 'ease-out' },
+      { duration: SHAKE_MS, easing: tokens.ease.out },
     );
     board.querySelectorAll<HTMLElement>('[data-mat] li').forEach((card, i) => {
       const turn = `${(i % 2 ? 1 : -1) * d * 0.6}deg`;
       card.animate(
         { translate: ['0 0', `0 ${-d * 2.5}px`, '0 0'], rotate: ['0deg', turn, '0deg'] },
-        { duration: 420, easing: 'ease-out', delay: i * 20 },
+        { duration: SHAKE_MS, easing: tokens.ease.out, delay: i * 20 },
       );
     });
   }, [id, power, still]);
@@ -62,6 +62,7 @@ export function Snails({ view, snails }: { view: RoomView; snails: readonly Snai
         <div
           key={snail.id}
           className={`${styles.snail} ${still ? styles.still : ''}`}
+          style={{ animationDuration: `${SNAIL_SHOWN_MS}ms` }}
           aria-hidden="true"
           data-snail=""
         >

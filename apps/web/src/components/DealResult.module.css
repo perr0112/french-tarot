@@ -50,3 +50,9 @@
   gap: var(--space-1);
   margin: var(--space-3) 0;
 }
+
+.bets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

@@ -77,10 +77,9 @@ const clientMessage = z.union([
   z.object({ type: z.literal('knock') }),
   /** A snail for the player who is thinking (key E). */
   z.object({ type: z.literal('snail') }),
-  /** Points just drawn on the mat in chalk (key C), x then y; `stroke` tells the lines apart. */
+  /** Points just drawn on the mat in chalk (key C), x then y. */
   z.object({
     type: z.literal('chalk'),
-    stroke: z.int().min(0),
     points: z
       .array(z.tuple([z.int().min(0).max(CHALK_SPAN), z.int().min(0).max(CHALK_SPAN)]))
       .min(1)

@@ -15,7 +15,6 @@ export interface Knock {
 }
 export interface Snail {
   readonly id: number;
-  readonly from: Seat;
   readonly target: Seat;
 }
 /** A piece of a chalk line, as it was sent: each fades by itself. */

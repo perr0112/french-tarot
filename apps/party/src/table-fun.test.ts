@@ -80,7 +80,7 @@ describe('a snail', () => {
     expect(of(h, 'c0', 'snail')).toHaveLength(0);
     h.send(other, { type: 'snail' });
     h.send(other, { type: 'snail' });
-    expect(of(h, 'c0', 'snail')).toEqual([{ type: 'snail', from: 1 - turn, target: turn }]);
+    expect(of(h, 'c0', 'snail')).toEqual([{ type: 'snail', target: turn }]);
     h.advance(SNAIL_INTERVAL_MS);
     h.send(other, { type: 'snail' });
     expect(of(h, 'c0', 'snail')).toHaveLength(2);
@@ -88,7 +88,7 @@ describe('a snail', () => {
 });
 
 describe('chalk', () => {
-  const line = { type: 'chalk', stroke: 1, points: [[10, 20]] } as const;
+  const line = { type: 'chalk', points: [[10, 20]] } as const;
 
   it('goes to the others once the cards are played, never during the bidding', () => {
     const h = table();
@@ -96,9 +96,7 @@ describe('chalk', () => {
     expect(of(h, 'c1', 'chalk')).toHaveLength(0);
     playUntil(h, () => h.view('c0').deal?.phase === 'playing');
     h.send('c0', { ...line, points: [[10, 20]] });
-    expect(of(h, 'c1', 'chalk')).toEqual([
-      { type: 'chalk', seat: 0, stroke: 1, points: [[10, 20]] },
-    ]);
+    expect(of(h, 'c1', 'chalk')).toEqual([{ type: 'chalk', seat: 0, points: [[10, 20]] }]);
     expect(of(h, 'c0', 'chalk')).toHaveLength(0);
     expect(h.lastPersist).toBe(false);
   });

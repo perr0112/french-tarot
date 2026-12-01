@@ -24,7 +24,15 @@ export function useShortcuts(enabled: boolean, shortcuts: Shortcuts): boolean {
   });
   useEffect(() => {
     if (!enabled) return;
+    // Which key holds the chalk: with a modifier, its release may carry another character.
+    let chalkCode: string | null = null;
+    const release = () => {
+      chalkCode = null;
+      setChalkHeld(false);
+    };
     const down = (event: KeyboardEvent) => {
+      // With Cmd down, macOS never tells that C is released.
+      if (event.ctrlKey || event.metaKey || event.altKey) release();
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || typing(event.target))
         return;
       const key = event.key.toLowerCase();
@@ -32,12 +40,14 @@ export function useShortcuts(enabled: boolean, shortcuts: Shortcuts): boolean {
       else if (key === 'e') latest.current.onSnail();
       else if (key === 'p') latest.current.onBet();
       else if (key === '?') latest.current.onHelp();
-      else if (key === 'c') setChalkHeld(true);
+      else if (key === 'c') {
+        chalkCode = event.code;
+        setChalkHeld(true);
+      }
     };
     const up = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() === 'c') setChalkHeld(false);
+      if (event.key.toLowerCase() === 'c' || event.code === chalkCode) release();
     };
-    const release = () => setChalkHeld(false);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     window.addEventListener('blur', release);

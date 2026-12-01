@@ -31,3 +31,9 @@
 .choice[aria-pressed='true'] {
   box-shadow: 0 0 0 var(--border-selected) var(--color-accent);
 }
+
+.icon {
+  display: block;
+  width: var(--space-5);
+  height: var(--space-5);
+}

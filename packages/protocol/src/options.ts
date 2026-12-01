@@ -24,6 +24,9 @@ export const THROW_INTERVAL_MS = 3000;
 export const FACES = ['boyShort', 'boyCurly', 'girlLong', 'girlBun'] as const;
 export type Face = (typeof FACES)[number];
 
+/** A player changes face at most this often. */
+export const FACE_INTERVAL_MS = 300;
+
 /** A fist on the table (key T): once every this many milliseconds per player. */
 export const KNOCK_INTERVAL_MS = 1000;
 /** Fists that fall within this long of one another shake the table together. */

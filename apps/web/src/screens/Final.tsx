@@ -2,7 +2,7 @@ import type { RoomView } from '@tarot/protocol';
 import ui from '../design/ui.module.css';
 import { CardFace } from '../components/Card';
 import { DealResult } from '../components/DealResult';
-import { SeatFace } from '../components/Face';
+import { CrownIcon, SeatFace } from '../components/Face';
 import { LeaveButton } from '../components/LeaveButton';
 import { ReadyButton } from '../components/ReadyButton';
 import { ScoreChip } from '../components/ScoreChip';
@@ -47,6 +47,11 @@ export function Final({
             </span>
             <span className={styles.rank}>{fr.final.rank(rank)}</span>
             <SeatFace view={view} seat={seat} />
+            {view.bets.revealed?.some((b) => b.seat === seat && b.right) && (
+              <span role="img" aria-label={fr.shortcuts.right}>
+                <CrownIcon />
+              </span>
+            )}
             <span className={styles.name}>
               <SeatName view={view} seat={seat} />
             </span>

@@ -1,8 +1,9 @@
 import type { Seat } from '@tarot/engine';
 import { CHALK_INTERVAL_MS, CHALK_SPAN, MAX_CHALK_POINTS } from '@tarot/protocol';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { ChalkPoint, TableFun } from '../hooks/useTableFun';
+import { CHALK_SHOWN_MS, type ChalkPoint, type TableFun } from '../hooks/useTableFun';
 import type { Send } from '../net/connection';
+import { useStill } from '../lib/theme';
 import styles from './TableFun.module.css';
 
 const path = (points: readonly ChalkPoint[]) => points.map((p) => p.join(',')).join(' ');
@@ -14,17 +15,22 @@ const path = (points: readonly ChalkPoint[]) => points.map((p) => p.join(',')).j
 export function Chalk({
   fun,
   me,
-  active,
+  allowed,
+  held,
   send,
 }: {
   fun: TableFun;
   me: Seat;
-  active: boolean;
+  /** Not while a drawing could tell a hand: nothing is drawn, nor still shown. */
+  allowed: boolean;
+  /** The chalk is in hand (key C). */
+  held: boolean;
   send: Send;
 }) {
+  const still = useStill();
+  const active = allowed && held;
   const [live, setLive] = useState<readonly ChalkPoint[]>([]);
   const batch = useRef<ChalkPoint[]>([]);
-  const stroke = useRef(0);
   const drawing = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -35,6 +41,11 @@ export function Chalk({
     [],
   );
 
+  // The chalk put down ends the line, even with the button still pressed.
+  useEffect(() => {
+    if (!active) drawing.current = false;
+  }, [active]);
+
   const flush = () => {
     timer.current = null;
     const points = batch.current;
@@ -42,9 +53,9 @@ export function Chalk({
     // The next piece starts where this one ends.
     batch.current = drawing.current && last ? [last] : [];
     setLive(batch.current);
-    if (points.length < 2) return;
+    if (points.length < 2 || !allowed) return;
     fun.addChalk({ seat: me, points });
-    send({ type: 'chalk', stroke: stroke.current, points: points.map(([x, y]) => [x, y]) });
+    send({ type: 'chalk', points: points.map(([x, y]) => [x, y]) });
   };
   const add = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -75,10 +86,8 @@ export function Chalk({
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture?.(event.pointerId);
         if (timer.current !== null) clearTimeout(timer.current);
-        if (batch.current.length > 1) flush();
         timer.current = null;
         batch.current = [];
-        stroke.current += 1;
         drawing.current = true;
         add(event);
       }}
@@ -88,15 +97,18 @@ export function Chalk({
       onPointerUp={stop}
       onPointerCancel={stop}
     >
-      {fun.chalk.map((piece) => (
+      {(allowed ? fun.chalk : []).map((piece) => (
         <polyline
           key={piece.id}
-          className={styles.line}
-          style={{ stroke: `var(--color-chalk-${piece.seat})` }}
+          className={`${styles.line} ${still ? styles.lineStill : ''}`}
+          style={{
+            stroke: `var(--color-chalk-${piece.seat})`,
+            animationDuration: `${CHALK_SHOWN_MS}ms`,
+          }}
           points={path(piece.points)}
         />
       ))}
-      {live.length > 1 && (
+      {allowed && live.length > 1 && (
         <polyline
           className={styles.live}
           style={{ stroke: `var(--color-chalk-${me})` }}

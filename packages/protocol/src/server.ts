@@ -100,12 +100,11 @@ export type ServerMessage =
   /** To everyone: a fist on the table, and how many players struck together. */
   | { readonly type: 'knock'; readonly seat: Seat; readonly power: number }
   /** To everyone: a snail crosses the mat for the player who is thinking. */
-  | { readonly type: 'snail'; readonly from: Seat; readonly target: Seat }
+  | { readonly type: 'snail'; readonly target: Seat }
   /** To everyone but who draws: points of a chalk line on the mat. */
   | {
       readonly type: 'chalk';
       readonly seat: Seat;
-      readonly stroke: number;
       readonly points: readonly (readonly [number, number])[];
     }
   /** To everyone at the table: a player reacted (shown at their seat, kept nowhere). */

@@ -36,16 +36,24 @@
   translate: -50% 0;
 }
 
-/* Compact breakpoint (DESIGN.md §3.4): three seats in a row, the face above the words. */
+/* Compact breakpoint (DESIGN.md §3.4): three seats in a row, a small face. */
 @media (max-width: 600px) {
   .badge {
-    flex-direction: column;
-    gap: 0;
-    text-align: center;
+    gap: var(--space-1);
+    padding-inline: var(--space-1);
+    align-items: flex-start;
   }
 
-  .body {
-    justify-items: center;
+  .face {
+    --face-size: var(--space-5);
+  }
+}
+
+/* Narrow sides: a smaller face, so a badge never reaches under the mat. */
+@media (min-width: 601px) and (max-width: 1000px) {
+  .badge {
+    gap: var(--space-2);
+    padding-inline: var(--space-1);
   }
 
   .face {
@@ -59,7 +67,10 @@
 
 .name {
   font-weight: var(--weight-emphasis);
-  overflow-wrap: anywhere;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .tags,

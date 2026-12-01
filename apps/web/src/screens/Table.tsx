@@ -156,17 +156,23 @@ export function Table({
   // The taker's own chien cards stay marked in the hand while the écart is chosen.
   const fromChien = deal?.phase === 'ecart' && deal.taker === me ? (deal.chien ?? []) : [];
   // The table's keys (AGENTS.md §6). No chalk while a drawing could tell a hand.
-  const [panel, setPanel] = useState<OpenPanel>(null);
-  const openPanel = useCallback((next: OpenPanel) => setPanel(next), []);
+  // A decision opening closes the panel: the decision comes first.
+  const step = template?.type ?? 'none';
+  const [opened, setOpened] = useState<{ panel: OpenPanel; step: string }>({ panel: null, step });
+  // A card to play covers nothing; only a decision's panel does.
+  const panel =
+    opened.step === step || step === 'none' || step === 'playCard' ? opened.panel : null;
+  const openPanel = useCallback((next: OpenPanel) => setOpened({ panel: next, step }), [step]);
   const knock = () => send({ type: 'knock' });
   const snail = () => send({ type: 'snail' });
   const chalkHeld = useShortcuts(view.you.seat !== null, {
     onKnock: knock,
     onSnail: snail,
-    onBet: () => setPanel(panel === 'bet' ? null : 'bet'),
-    onHelp: () => setPanel(panel === 'help' ? null : 'help'),
+    onBet: () => openPanel(panel === 'bet' ? null : 'bet'),
+    onHelp: () => openPanel(panel === 'help' ? null : 'help'),
   });
-  const chalkAllowed = deal !== null && deal.phase !== 'bidding' && deal.phase !== 'kingCall';
+  const chalkAllowed =
+    deal !== null && deal.phase !== 'bidding' && deal.phase !== 'kingCall' && !showsResult;
   const turnName =
     !held && deal?.turn != null && deal.turn !== me ? seatName(view, deal.turn) : null;
 
@@ -207,7 +213,7 @@ export function Table({
           overlay={
             <>
               <Snails view={view} snails={fun.snails} />
-              <Chalk fun={fun} me={me} active={chalkHeld && chalkAllowed} send={send} />
+              <Chalk fun={fun} me={me} allowed={chalkAllowed} held={chalkHeld} send={send} />
             </>
           }
         >

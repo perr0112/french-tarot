@@ -5,10 +5,7 @@
   /* The landscape still shows round it; the board takes the room the game needs. */
   width: min(100% - var(--space-5) * 2, 1400px);
   margin: var(--board-gap) auto;
-  /* The reactions' corner is placed against it, just above the hand (Hand.module.css: the
-     card and its padding, and the bottom row's own). */
   position: relative;
-  --hand-height: calc(var(--card-hand) * var(--card-ratio) + var(--space-4) + var(--space-2) * 2);
   /* Exactly the visible height, never more: when a panel grows, the felt's empty space below
      the trick gives way, and the hand stays in view. */
   height: calc(100vh - var(--board-gap) * 2);
@@ -56,10 +53,10 @@
   display: grid;
   /* The hand between the local player's badge and the scores, the decision above it: the badge
      takes no height from the felt. The side columns are equal, so the hand stays centred. */
-  --side: min(calc(var(--space-8) * 3), 18vw);
+  --side: min(calc(var(--space-8) * 3), 15vw);
   grid-template-columns: var(--side) minmax(0, 1fr) var(--side);
   grid-template-areas:
-    '. decision .'
+    'decision decision decision'
     'me hand scores';
   justify-items: center;
   gap: var(--space-2);
@@ -86,10 +83,13 @@
 .react {
   display: flex;
   gap: var(--space-2);
-  position: absolute;
-  left: var(--space-4);
-  bottom: calc(var(--hand-height) + var(--space-2));
-  z-index: 2;
+  /* In the decision's row, at its left end: nothing of the badge is ever under it. */
+  grid-area: 1 / 1;
+  justify-self: start;
+  align-self: end;
+  margin-left: var(--space-4);
+  position: relative;
+  z-index: 1;
 }
 
 .scores {
@@ -101,6 +101,7 @@
 
 .hand {
   grid-area: hand;
+  align-self: end;
   width: 100%;
   /* The fan measures the board, not the window, so it never reaches the rim (Hand). */
   container-type: inline-size;
@@ -188,6 +189,10 @@
 
 /* Too narrow for the hand between the badge and the scores: it takes its own row. */
 @media (max-width: 860px) {
+  .react {
+    grid-area: 2 / 1;
+  }
+
   .bottom {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-areas:
