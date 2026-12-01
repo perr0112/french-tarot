@@ -1,0 +1,17 @@
+.souvenir {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+
+.souvenir p {
+  margin: 0;
+}
+
+.postcard {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+}

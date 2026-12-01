@@ -1,3 +1,6 @@
+import { CARD_BACKS } from '../cards/backs';
+import { setCardBack, useCardBack } from '../lib/cardBack';
+import { CardBack } from './Card';
 import { useEffect, useRef, useState } from 'react';
 import {
   seasonOf,
@@ -21,6 +24,7 @@ export function ThemeMenu({ className }: { className?: string | undefined }) {
   const preference = useThemePreference();
   const season = useSeason();
   const animations = useAnimations();
+  const back = useCardBack();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -90,6 +94,23 @@ export function ThemeMenu({ className }: { className?: string | undefined }) {
                 </button>
               );
             })}
+          </div>
+          <div role="radiogroup" aria-label={fr.theme.back} className={styles.backs}>
+            <span className={styles.backsLabel}>{fr.theme.back}</span>
+            {CARD_BACKS.map((name) => (
+              <button
+                key={name}
+                type="button"
+                role="radio"
+                aria-checked={name === back}
+                aria-label={fr.theme.backs[name]}
+                title={fr.theme.backs[name]}
+                className={styles.back}
+                onClick={() => setCardBack(name)}
+              >
+                <CardBack back={name} />
+              </button>
+            ))}
           </div>
           <button
             type="button"

@@ -23,10 +23,11 @@ export const tokens = {
     /** The board's wooden rim, in front of the scenery, and its lit edge. */
     rim: '#6B4430',
     'rim-light': 'rgb(255 222 180 / 0.28)',
-    /** A hacker's name (`tarot.hacker()`): a terminal's green. */
-    hacker: '#7CFFB2',
     /** The legendary face's ring (`tarot.legende()`). */
     legendary: '#F2C14E',
+    /** The film's curtain and its folds. */
+    curtain: '#8A2531',
+    'curtain-fold': '#6E1B26',
     /** Chalk on the mat (key C), one colour per seat. */
     'chalk-0': '#F7F3E8',
     'chalk-1': '#8FD3F4',

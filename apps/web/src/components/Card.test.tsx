@@ -1,6 +1,8 @@
 import { ALL_CARDS } from '@tarot/engine';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { CARD_BACKS } from '../cards/backs';
+import { setCardBack } from '../lib/cardBack';
 import { describe, expect, it } from 'vitest';
 import { cardName } from '../lib/cards';
 import { CardBack, CardFace } from './Card';
@@ -43,6 +45,17 @@ describe('card faces', () => {
 });
 
 describe('card back', () => {
+  it('is the one the player chose, each drawn differently, named alike', () => {
+    expect(new Set(CARD_BACKS.map((back) => drawing(<CardBack back={back} />))).size).toBe(4);
+    setCardBack('stars');
+    const { container } = render(<CardBack />);
+    expect(container.querySelector('pattern')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Carte cachée' })).toBeTruthy();
+    expect(localStorage.getItem('tarot.back')).toBe('stars');
+    act(() => setCardBack('grimaud'));
+    expect(container.querySelector('pattern')).toBeNull();
+  });
+
   it('is named as a hidden card and tells nothing else', () => {
     render(<CardBack />);
     expect(screen.getByRole('img', { name: 'Carte cachée' })).toBeTruthy();

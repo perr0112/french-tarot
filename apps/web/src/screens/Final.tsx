@@ -1,7 +1,11 @@
 import type { RoomView } from '@tarot/protocol';
+import { useMemo, useState } from 'react';
 import ui from '../design/ui.module.css';
 import { CardFace } from '../components/Card';
 import { DealResult } from '../components/DealResult';
+import { Confetti, Film } from '../components/Film';
+import { Souvenir } from '../components/Souvenir';
+import { filmScript } from '../lib/film';
 import { SeatFace } from '../components/Face';
 import { LeaveButton } from '../components/LeaveButton';
 import { ReadyButton } from '../components/ReadyButton';
@@ -23,16 +27,37 @@ export function Final({
   view,
   send,
   onLeave,
+  film = false,
 }: {
   view: RoomView;
   send: Send;
   onLeave?: (() => void) | undefined;
+  /** The session has just ended on this page: its film plays first. */
+  film?: boolean;
 }) {
+  const history = view.session?.history;
+  const players = view.options.players;
+  const script = useMemo(() => filmScript(history ?? [], players), [history, players]);
+  const [playing, setPlaying] = useState(film);
+  const [seen, setSeen] = useState(false);
   const ranking = rankSeats(view.session?.totals ?? []);
   const lastRank = ranking.at(-1)?.rank ?? 1;
   const winners = ranking.filter((r) => r.rank === 1).map((r) => seatName(view, r.seat));
+  if (playing && script) {
+    return (
+      <Film
+        view={view}
+        script={script}
+        onEnd={() => {
+          setPlaying(false);
+          setSeen(true);
+        }}
+      />
+    );
+  }
   return (
     <main className={styles.final}>
+      {seen && <Confetti />}
       <header className={styles.head}>
         <p className={styles.eyebrow}>{fr.final.title}</p>
         <h1 className={styles.title}>
@@ -74,6 +99,18 @@ export function Final({
           </button>
         )}
         {onLeave && <LeaveButton confirm={false} onLeave={onLeave} />}
+      </div>
+      <div className={styles.memories}>
+        {script && (
+          <button
+            type="button"
+            className={`${ui.button} ${ui.quiet}`}
+            onClick={() => setPlaying(true)}
+          >
+            {fr.film.again}
+          </button>
+        )}
+        <Souvenir view={view} script={script} />
       </div>
       <div className={`${ui.panel} ${styles.sheet}`}>
         <ScoreSheet view={view} />

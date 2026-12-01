@@ -112,3 +112,30 @@
 .switch[aria-checked='true'] .thumb {
   transform: translateX(calc(var(--space-6) - var(--space-4)));
 }
+
+/* The card backs, four small cards under their label; the chosen one ringed (DESIGN.md §3.5). */
+.backs {
+  display: grid;
+  grid-template-columns: repeat(4, var(--card-mini));
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding: var(--space-2);
+}
+
+.backsLabel {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm-size);
+  line-height: var(--text-sm-line);
+}
+
+.back {
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-card);
+  background: none;
+  cursor: pointer;
+}
+
+.back[aria-checked='true'] {
+  box-shadow: 0 0 0 var(--border-selected) var(--color-accent);
+}

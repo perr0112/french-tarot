@@ -1,0 +1,239 @@
+/* A dark room on the felt board: the score sheet told as a film. */
+.film {
+  composes: board from '../design/ui.module.css';
+  position: relative;
+  overflow: hidden;
+  width: min(100% - var(--space-5) * 2, 1100px);
+  height: calc(100dvh - var(--space-3) * 2);
+  margin: var(--space-3) auto;
+  padding: var(--space-5);
+  display: grid;
+  align-content: center;
+  gap: var(--space-6);
+}
+
+.film[data-still] {
+  height: auto;
+  min-height: calc(100dvh - var(--space-3) * 2);
+  padding-bottom: calc(var(--space-8) + var(--space-5));
+}
+
+.scene {
+  display: grid;
+  gap: var(--space-6);
+  justify-items: center;
+  animation: arrive var(--duration-slow) var(--ease-out);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl-size);
+  line-height: var(--text-xl-line);
+  text-align: center;
+}
+
+.cast,
+.awards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-5) var(--space-6);
+}
+
+.cast li,
+.awards li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  text-align: center;
+  max-width: calc(var(--space-8) * 3);
+  overflow-wrap: anywhere;
+  animation: drop-in var(--duration-slow) var(--ease-out) both;
+  animation-delay: calc(var(--i) * var(--duration-slow) + var(--film-wait, 0ms));
+}
+
+/* Once the curtain is open. */
+.cast {
+  --film-wait: var(--duration-slow);
+}
+
+.portrait {
+  --face-size: calc(var(--space-8) * 1.75);
+}
+
+.award {
+  color: var(--color-accent);
+  font-size: var(--text-lg-size);
+  line-height: var(--text-lg-line);
+}
+
+.why {
+  color: var(--color-ink-on-table-muted);
+  font-size: var(--text-sm-size);
+  line-height: var(--text-sm-line);
+}
+
+.race {
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-5);
+}
+
+.lane {
+  container-type: inline-size;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-thick) dashed var(--color-mat-stitch);
+}
+
+.runner {
+  display: grid;
+  justify-items: center;
+  width: calc(var(--space-8) * 2);
+  transform: translateX(calc(var(--at) * (100cqw - var(--space-8) * 2)));
+  transition: transform var(--step) var(--ease-in-out);
+}
+
+.tag {
+  font-size: var(--text-sm-size);
+  line-height: var(--text-sm-line);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.highlight {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+}
+
+.star {
+  --face-size: calc(var(--space-8) * 2);
+}
+
+.big {
+  margin: 0;
+  font-size: var(--text-xl-size);
+  line-height: var(--text-xl-line);
+  font-weight: var(--weight-emphasis);
+  text-align: center;
+}
+
+.slip {
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-weight: var(--weight-emphasis);
+}
+
+.skip {
+  position: absolute;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 2;
+}
+
+.curtain {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: 51%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-curtain) 0 var(--space-5),
+    var(--color-curtain-fold) var(--space-5) var(--space-6)
+  );
+  pointer-events: none;
+  animation: open calc(var(--duration-slow) * 3) var(--ease-in-out) both;
+}
+
+.curtainLeft {
+  left: 0;
+  transform-origin: left;
+}
+
+.curtainRight {
+  right: 0;
+  transform-origin: right;
+}
+
+/* Still: nothing is hidden waiting for an animation. */
+.film[data-still] * {
+  animation: none;
+}
+
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti span {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  width: var(--space-2);
+  height: var(--space-3);
+  opacity: 0;
+  animation: fall 3.5s linear var(--late) both;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--space-6) * -1));
+  }
+}
+
+@keyframes open {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes fall {
+  from {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(80vh) rotate(540deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .film {
+    width: calc(100% - var(--space-2) * 2);
+    padding: var(--space-4);
+  }
+
+  .cast,
+  .awards {
+    gap: var(--space-4);
+  }
+
+  .portrait {
+    --face-size: var(--space-8);
+  }
+}
