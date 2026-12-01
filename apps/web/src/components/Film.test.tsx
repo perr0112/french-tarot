@@ -91,7 +91,7 @@ describe('the end-of-session film', () => {
   it('is kept as a photo, shown on demand', () => {
     render(<Final view={view} send={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Photo souvenir' }));
-    const photo = screen.getByRole('img', { name: 'Photo souvenir' });
+    const photo = screen.getByRole('img', { name: /^Photo souvenir, .*Alice/ });
     expect(photo.textContent).toContain('Alice');
     expect(photo.textContent).toContain('Le Kamikaze');
     expect(screen.getByRole('button', { name: 'Télécharger la photo' })).toBeTruthy();

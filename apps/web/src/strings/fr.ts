@@ -274,6 +274,15 @@ export const fr = {
     ready: 'Prêt',
     waitingFor: (names: string) => `En attente de : ${names}`,
   },
+  cat: {
+    pet: 'Caresser le chat',
+    shoo: 'Ouste',
+    shooTitle: 'Chasser le chat',
+    comes: 'Un chat s’installe sur le tapis',
+    leaves: 'Le chat s’en va',
+    purrs: (name: string) => `${name} caresse le chat : il ronronne`,
+    shooed: (name: string) => `${name} chasse le chat`,
+  },
   /** The end-of-session film. */
   film: {
     label: 'Le film de la partie',
@@ -304,7 +313,7 @@ export const fr = {
       discreet: () => 'n’a jamais pris',
       greedy: (n: number) => `a pris ${n} fois`,
       striker: (n: number) => `${n} points d’un coup`,
-      loyal: (n: number) => (n > 1 ? `${n} donnes sans faillir` : 'une donne sans faillir'),
+      loyal: (n: number) => (n > 1 ? `fidèle aux ${n} donnes` : 'fidèle au poste'),
     } satisfies Record<Title, (n: number) => string>,
   },
   souvenir: {
@@ -314,6 +323,8 @@ export const fr = {
     title: 'Souvenir de tarot',
     date: (date: Date) =>
       date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }),
+    /** The player's own day, as printed on the photo (sv-SE writes 2026-12-01). */
+    file: (date: Date) => `tarot-${date.toLocaleDateString('sv-SE')}.png`,
     save: 'Télécharger la photo',
     failed: 'La photo n’a pas pu être créée.',
   },

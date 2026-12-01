@@ -53,7 +53,7 @@
 }
 
 .panel {
-  --hacker-light: 34%;
+  --hacker-light: 24%;
   background: var(--color-surface);
   color: var(--color-ink);
   border-radius: var(--radius-lg);

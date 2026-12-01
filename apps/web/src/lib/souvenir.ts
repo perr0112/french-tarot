@@ -4,7 +4,10 @@ export const SOUVENIR_H = 800;
 
 /** Draws an SVG of the page into a PNG: everything it shows is inside it, nothing is fetched. */
 export async function svgToPng(svg: SVGSVGElement): Promise<Blob> {
-  const source = new XMLSerializer().serializeToString(svg);
+  // A control character in a nickname is not allowed in XML: the image would not load.
+  const source = new XMLSerializer()
+    .serializeToString(svg)
+    .replace(/[\p{Cc}\p{Cs}\uFFFE\uFFFF]/gu, ' ');
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
   await image.decode();

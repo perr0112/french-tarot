@@ -29,10 +29,7 @@ const RACE_STEP_MAX_MS = 1400;
 function Race({ view, script }: { view: RoomView; script: FilmScript }) {
   const { race } = script;
   const [step, setStep] = useState(0);
-  const stepMs = Math.min(
-    RACE_STEP_MAX_MS,
-    (SCENE_MS.race - RACE_REST_MS) / Math.max(1, race.length - 1),
-  );
+  const stepMs = Math.min(RACE_STEP_MAX_MS, (SCENE_MS.race - RACE_REST_MS) / race.length);
   useEffect(() => {
     if (step >= race.length - 1) return;
     const timer = setTimeout(() => setStep(step + 1), stepMs);
@@ -112,6 +109,13 @@ export function Film({
   });
   useEffect(() => skip.current?.focus(), []);
   useEffect(() => {
+    const pressed = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') end.current();
+    };
+    window.addEventListener('keydown', pressed);
+    return () => window.removeEventListener('keydown', pressed);
+  }, []);
+  useEffect(() => {
     if (still) return;
     const timer = setTimeout(() => {
       const next = SCENES[SCENES.indexOf(scene) + 1];
@@ -123,14 +127,7 @@ export function Film({
 
   const shown: readonly Scene[] = still ? ['highlight', 'awards'] : [scene];
   return (
-    <main
-      className={styles.film}
-      aria-label={fr.film.label}
-      data-still={still ? '' : undefined}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') onEnd();
-      }}
-    >
+    <main className={styles.film} aria-label={fr.film.label} data-still={still ? '' : undefined}>
       {shown.map((name) => (
         <section key={name} className={styles.scene} data-scene-name={name}>
           <h1 className={styles.title}>{fr.film.scenes[name]}</h1>

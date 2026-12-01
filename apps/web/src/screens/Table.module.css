@@ -182,6 +182,12 @@
     align-self: start;
   }
 
+  /* The deal's result is higher than the mat there: the mat grows with it, so nothing of it
+     (« Continuer ») lies under the badge below. */
+  .centre:has(> section) {
+    height: auto;
+  }
+
   .scores {
     margin-right: var(--space-2);
   }

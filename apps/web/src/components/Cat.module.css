@@ -1,0 +1,110 @@
+/* At the mat's left end, clear of the cards in its middle. */
+.cat {
+  position: absolute;
+  left: var(--space-5);
+  bottom: calc(var(--space-1) * -1);
+  width: calc(var(--space-8) * 1.5);
+  animation: walk-in var(--duration-slow) var(--ease-out);
+}
+
+.body {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-lg);
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.body:disabled {
+  cursor: default;
+}
+
+.body svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.tail {
+  transform-origin: 60px 68px;
+  animation: wag 1.6s ease-in-out infinite alternate;
+}
+
+.shoo {
+  position: absolute;
+  left: 100%;
+  bottom: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-xs-size);
+  line-height: var(--text-xs-line);
+  cursor: pointer;
+  pointer-events: auto;
+  --focus-ring-color: var(--color-ink);
+}
+
+.heart {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--space-4) * -1);
+  width: var(--space-5);
+  pointer-events: none;
+  animation: rise 1.2s var(--ease-out) forwards;
+}
+
+.leaving {
+  animation: walk-out var(--duration-slow) var(--ease-in-out) forwards;
+}
+
+.still,
+.still * {
+  animation: none;
+}
+
+.still.leaving {
+  visibility: hidden;
+}
+
+@keyframes walk-in {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes walk-out {
+  to {
+    opacity: 0;
+    transform: translateX(-120%);
+  }
+}
+
+@keyframes wag {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes rise {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--space-6) * -1));
+  }
+}
+
+/* Compact breakpoint (DESIGN.md §3.4): a small cat in the corner, below the left card. */
+@media (max-width: 600px) {
+  .cat {
+    left: var(--space-2);
+    width: var(--space-7);
+  }
+}

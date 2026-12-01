@@ -49,7 +49,14 @@ function Postcard({
       height={SOUVENIR_H}
       className={styles.postcard}
       role="img"
-      aria-label={fr.souvenir.label}
+      aria-label={[
+        fr.souvenir.label,
+        ...ranking.map(({ seat, total, rank }) => {
+          const award = script?.awards.find((a) => a.seat === seat);
+          const words = [fr.final.rank(rank), seatName(view, seat), formatScore(total)];
+          return [...words, ...(award ? [fr.film.titles[award.title]] : [])].join(' ');
+        }),
+      ].join(', ')}
       fontFamily={FONT}
       textAnchor="middle"
     >
@@ -76,7 +83,7 @@ function Postcard({
         stroke={colors.rim ?? color.rim}
         strokeWidth="14"
       />
-      <text x={SOUVENIR_W / 2} y="130" fontSize="44" fontWeight="700" fill={color['ink-on-table']}>
+      <text x={SOUVENIR_W / 2} y="130" fontSize="44" fontWeight="600" fill={color['ink-on-table']}>
         {fr.souvenir.title}
       </text>
       <text x={SOUVENIR_W / 2} y="168" fontSize="22" fill={color['ink-on-table-muted']}>
@@ -97,14 +104,14 @@ function Postcard({
                 <circle cx="24" cy="24" r="23" fill="none" stroke={color.accent} strokeWidth="2" />
               )}
             </svg>
-            <text x={x} y="358" fontSize="24" fontWeight="700" fill={color['ink-on-table']}>
+            <text x={x} y="358" fontSize="24" fontWeight="600" fill={color['ink-on-table']}>
               {short(seatName(view, seat))}
             </text>
             <text x={x} y="390" fontSize="22" fill={color['ink-on-table']}>
               {fr.final.rank(rank)} · {formatScore(total)}
             </text>
             {award && (
-              <text x={x} y="430" fontSize="22" fontWeight="700" fill={color.accent}>
+              <text x={x} y="430" fontSize="22" fontWeight="600" fill={color.accent}>
                 {fr.film.titles[award.title]}
               </text>
             )}
@@ -125,7 +132,7 @@ export function Souvenir({ view, script }: { view: RoomView; script: FilmScript 
     if (!svg.current) return;
     setFailed(false);
     svgToPng(svg.current).then(
-      (blob) => download(blob, `tarot-${date.toISOString().slice(0, 10)}.png`),
+      (blob) => download(blob, fr.souvenir.file(date)),
       () => setFailed(true),
     );
   };
