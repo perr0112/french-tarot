@@ -305,6 +305,7 @@ Three levels, all strictly using the redacted player view and `getLegalActions`:
   - **T** strikes the table: the board shakes, the more players strike within 2 s the harder; once a second per player.
   - **C**, held, draws on the mat in one's own chalk colour, each piece gone after 5 s; refused during the bidding and the king call, where a drawing could tell a hand.
   - **E** sends a snail across the mat with the name of the player who is thinking (never oneself), one every 8 s for the table.
+- **The cat**: while cards are played, a cat now and then (2 minutes apart at least) sits on the mat beside the cards, for everyone; any player may stroke it (it purrs) or send it away, and it leaves by itself after 15 s. It hides no card, blocks no play and changes nothing in the game.
 - **Film of the session**: when a session ends, about 20 s told from the score sheet alone, in the page of each player (the curtain, the race of the totals, the deal that moved the most points, one title per player), passed at any time, seen again from the ranking; not played when a page opens on a session already over, one still page with reduced motion or « Animations » off.
 - **Souvenir photo**: on the final screen, a postcard of the season's landscape, the players by rank and their titles, made and saved as an image by the browser and sent nowhere.
 - **Card back**: each player picks the back they see (the scan or one of three drawn ones, « Thème »), kept in their browser only.

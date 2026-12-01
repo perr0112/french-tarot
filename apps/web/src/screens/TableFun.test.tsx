@@ -1,11 +1,11 @@
 import { ALL_CARDS } from '@tarot/engine';
-import { CHALK_INTERVAL_MS } from '@tarot/protocol';
+import { CAT_STAY_MS, CHALK_INTERVAL_MS } from '@tarot/protocol';
 import type { RoomView } from '@tarot/protocol';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FaceIcon, FacePicker } from '../components/Face';
 import { storage } from '../net/storage';
-import { NO_FUN } from '../hooks/useTableFun';
+import { CAT_LEAVE_MS, CAT_PURR_MS, NO_FUN, useTableFun } from '../hooks/useTableFun';
 import { dealWith, roomView, takes, playOut } from '../testing/views';
 import { Table } from './Table';
 
@@ -99,6 +99,55 @@ describe('what the others do', () => {
     expect(screen.getByText('Bob tape du poing sur la table')).toBeTruthy();
     expect(container.querySelector('[data-snail]')?.textContent).toBe('Alice');
     expect(container.querySelectorAll('[data-chalk] polyline')).toHaveLength(1);
+  });
+});
+
+describe('the cat', () => {
+  const withCat = (mood: 'sitting' | 'purring' | 'leaving') => {
+    const send = vi.fn();
+    render(
+      <Table
+        view={roomView(playing())}
+        send={send}
+        fun={{ ...NO_FUN, cat: { mood, seat: mood === 'sitting' ? null : 2, strokes: 1 } }}
+      />,
+    );
+    return send;
+  };
+
+  it('is stroked by a click, sent away by « Ouste »', () => {
+    const send = withCat('sitting');
+    fireEvent.click(screen.getByRole('button', { name: 'Caresser le chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ouste' }));
+    expect(send.mock.calls).toEqual([
+      [{ type: 'cat', act: 'pet' }],
+      [{ type: 'cat', act: 'shoo' }],
+    ]);
+  });
+
+  it('says who strokes it, and is let go when it leaves', () => {
+    withCat('purring');
+    expect(screen.getByText('Bob caresse le chat : il ronronne')).toBeTruthy();
+    withCat('leaving');
+    expect(screen.getByText('Bob chasse le chat')).toBeTruthy();
+  });
+});
+
+describe('the cat as the room tells of it', () => {
+  it('comes, purrs a moment, and goes by itself', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useTableFun());
+    act(() => result.current.onCat('purrs', 1));
+    expect(result.current.fun.cat).toBeNull();
+    act(() => result.current.onCat('comes', null));
+    act(() => result.current.onCat('purrs', 1));
+    expect(result.current.fun.cat?.mood).toBe('purring');
+    act(() => void vi.advanceTimersByTime(CAT_PURR_MS));
+    expect(result.current.fun.cat?.mood).toBe('sitting');
+    act(() => void vi.advanceTimersByTime(CAT_STAY_MS));
+    expect(result.current.fun.cat?.mood).toBe('leaving');
+    act(() => void vi.advanceTimersByTime(CAT_LEAVE_MS));
+    expect(result.current.fun.cat).toBeNull();
   });
 });
 

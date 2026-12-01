@@ -86,6 +86,12 @@ export type ServerMessage =
   | { readonly type: 'knock'; readonly seat: Seat; readonly power: number }
   /** To everyone: a snail crosses the mat for the player who is thinking. */
   | { readonly type: 'snail'; readonly target: Seat }
+  /** To everyone: the cat comes, purrs under a player's hand, or is sent away by one. */
+  | {
+      readonly type: 'cat';
+      readonly event: 'comes' | 'purrs' | 'leaves';
+      readonly seat: Seat | null;
+    }
   /** To everyone but who draws: points of a chalk line on the mat. */
   | {
       readonly type: 'chalk';

@@ -85,6 +85,8 @@ const clientMessage = z.union([
       .min(1)
       .max(MAX_CHALK_POINTS),
   }),
+  /** The cat on the mat: stroked, or sent away. */
+  z.object({ type: z.literal('cat'), act: z.enum(['pet', 'shoo']) }),
   /** One's own name scrambling like a hacker's, on or off (typed in the console). */
   z.object({ type: z.literal('hacker') }),
   /** A reaction shown at one's seat for a moment, to everyone at the table. */

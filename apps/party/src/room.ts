@@ -29,6 +29,10 @@ import {
   REACTION_INTERVAL_MS,
   THROW_INTERVAL_MS,
   CHALK_INTERVAL_MS,
+  CAT_GAP_MS,
+  CAT_ODDS,
+  CAT_PET_INTERVAL_MS,
+  CAT_STAY_MS,
   FACES,
   FACE_INTERVAL_MS,
   KNOCK_INTERVAL_MS,
@@ -80,6 +84,7 @@ export interface Participant {
   readonly faceAt?: number;
   readonly snailAt?: number;
   readonly chalkAt?: number;
+  readonly pettedAt?: number;
   /** Whether this player's name scrambles like a hacker's; absent in old rooms. */
   readonly hacker?: boolean;
   /** When this player last threw something (THROW_INTERVAL_MS between two): in memory only. */
@@ -114,6 +119,8 @@ export interface RoomState {
   readonly favoured?: Seat | null;
   /** How many trumps that hand holds exactly, if asked for. */
   readonly favouredTrumps?: number | undefined;
+  /** The cat: when it last came (or the session began), and until when it stays. */
+  readonly cat?: { readonly cameAt: number; readonly until: number };
   /** A poignée being shown to the table: nobody plays until then; absent in old rooms. */
   readonly poigneeHold?: { readonly seat: Seat; readonly until: number } | null;
   readonly lastActivity: number;
@@ -198,6 +205,11 @@ export function applyRoomCommand(room: RoomState, command: RoomCommand, env: Roo
     next = { ...next, lastActivity: env.now };
   }
   const effects: RoomEffect[] = [...outcome.replies];
+  const visited = catComes(room, next, env);
+  if (visited) {
+    next = visited;
+    effects.push(...passing(next, { type: 'cat', event: 'comes', seat: null }).replies);
+  }
   if (changed) effects.push(...broadcast(next, env.now));
   const wake = nextWake(next, env.now);
   if (wake !== null) effects.push({ type: 'wakeAt', at: wake });
@@ -271,6 +283,8 @@ function handleMessage(
       return knock(room, me, env);
     case 'snail':
       return snail(room, me, env);
+    case 'cat':
+      return touchCat(room, me, message.act, env);
     case 'chalk':
       return chalk(room, me, connection, message, env);
     case 'hacker':
@@ -518,7 +532,9 @@ function beginSession(room: RoomState, dealer: Seat, env: RoomEnv): RoomState {
   const { players, deals, chelemAnnouncements } = room.options;
   const session = createSession({ players, deals, dealer, options: { chelemAnnouncements } });
   // A host code is for the session it was typed in.
-  return dealNext(endAutoplay({ ...room, phase: 'playing', session, favoured: null }), env);
+  // The cat does not come at once.
+  const cat = { cameAt: env.now, until: 0 };
+  return dealNext(endAutoplay({ ...room, phase: 'playing', session, favoured: null, cat }), env);
 }
 
 /**
@@ -775,6 +791,39 @@ function chalk(
     { type: 'chalk', seat: me.seat, points: message.points },
     connection,
   );
+}
+
+/**
+ * The cat comes to the table now and then (AGENTS.md §6), as a card is played, so it costs no
+ * alarm of its own: the room with the cat in it, or null when it does not come.
+ */
+function catComes(before: RoomState, room: RoomState, env: RoomEnv): RoomState | null {
+  const deal = room.currentDeal;
+  const cameAt = room.cat?.cameAt ?? room.lastActivity;
+  const playing = room.phase === 'playing' && deal?.phase === 'playing';
+  if (!playing || before.currentDeal === deal || before.currentDeal?.phase !== 'playing')
+    return null;
+  if (env.now - cameAt < CAT_GAP_MS || env.seed % CAT_ODDS !== 0) return null;
+  return { ...room, cat: { cameAt: env.now, until: env.now + CAT_STAY_MS } };
+}
+
+/** The cat stroked, or sent away: nothing once it is gone. */
+function touchCat(room: RoomState, me: Participant, act: 'pet' | 'shoo', env: RoomEnv): Outcome {
+  const { cat } = room;
+  if (notPlaying(room, me) !== null || cat === undefined || env.now >= cat.until)
+    return dropped(room);
+  if (act === 'shoo')
+    return passing(
+      { ...room, cat: { ...cat, until: env.now } },
+      { type: 'cat', event: 'leaves', seat: me.seat },
+    );
+  if (me.pettedAt !== undefined && env.now - me.pettedAt < CAT_PET_INTERVAL_MS)
+    return dropped(room);
+  return passing(replace(room, me, { ...me, pettedAt: env.now }), {
+    type: 'cat',
+    event: 'purrs',
+    seat: me.seat,
+  });
 }
 
 /** Whether `me` may abandon the deal: seated, alone with bots, a deal in progress. */

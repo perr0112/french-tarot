@@ -2,6 +2,7 @@ import type { Card, Seat } from '@tarot/engine';
 import type { RoomView } from '@tarot/protocol';
 import { TRICK_PAUSE_MS } from '@tarot/protocol';
 import { useCallback, useEffect, useState } from 'react';
+import { Cat } from '../components/Cat';
 import { Chalk } from '../components/Chalk';
 import { Chien } from '../components/Chien';
 import { DealResult } from '../components/DealResult';
@@ -211,6 +212,7 @@ export function Table({
           overlay={
             <>
               <Snails view={view} snails={fun.snails} />
+              {!showsResult && <Cat view={view} cat={fun.cat} send={send} />}
               <Chalk fun={fun} me={me} allowed={chalkAllowed} held={chalkHeld} send={send} />
             </>
           }

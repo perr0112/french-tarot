@@ -36,6 +36,14 @@ export const KNOCK_INTERVAL_MS = 1000;
 export const KNOCK_TOGETHER_MS = 2000;
 /** A snail crosses the mat (key E) once every this many milliseconds, whoever sends it. */
 export const SNAIL_INTERVAL_MS = 8000;
+/** The cat leaves the table at least this long between two visits. */
+export const CAT_GAP_MS = 120_000;
+/** Past the gap, one card played in this many brings it. */
+export const CAT_ODDS = 8;
+/** How long it stays, unless shooed. */
+export const CAT_STAY_MS = 15_000;
+/** The cat is stroked at most this often by a player. */
+export const CAT_PET_INTERVAL_MS = 800;
 /** Chalk (key C): the points drawn are sent together this often. */
 export const CHALK_INTERVAL_MS = 100;
 export const MAX_CHALK_POINTS = 40;

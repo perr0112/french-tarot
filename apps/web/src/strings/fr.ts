@@ -272,6 +272,15 @@ export const fr = {
     ready: 'Prêt',
     waitingFor: (names: string) => `En attente de : ${names}`,
   },
+  cat: {
+    pet: 'Caresser le chat',
+    shoo: 'Ouste',
+    shooTitle: 'Chasser le chat',
+    comes: 'Un chat s’installe sur le tapis',
+    leaves: 'Le chat s’en va',
+    purrs: (name: string) => `${name} caresse le chat : il ronronne`,
+    shooed: (name: string) => `${name} chasse le chat`,
+  },
   /** The end-of-session film. */
   film: {
     label: 'Le film de la partie',

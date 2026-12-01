@@ -58,7 +58,7 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
   const addReaction = reactions.add;
   const throws = useThrows();
   const addThrow = throws.add;
-  const { fun, addKnock, addSnail, addChalk } = useTableFun();
+  const { fun, addKnock, addSnail, addChalk, onCat } = useTableFun();
   const socketRef = useRef<PartySocket | null>(null);
   /**
    * The current connection's flag, set once its socket must not reconnect (refused, left,
@@ -98,6 +98,7 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
       else if (message.type === 'throw') addThrow(message.from, message.to, message.item);
       else if (message.type === 'knock') addKnock({ seat: message.seat, power: message.power });
       else if (message.type === 'snail') addSnail({ target: message.target });
+      else if (message.type === 'cat') onCat(message.event, message.seat);
       else if (message.type === 'chalk') addChalk({ seat: message.seat, points: message.points });
       else if (message.type === 'code')
         console.info(fr.code[message.accepted ? 'accepted' : 'refused']);
@@ -119,7 +120,7 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
       socket.close();
       socketRef.current = null;
     };
-  }, [code, request, addReaction, addThrow, addKnock, addSnail, addChalk]);
+  }, [code, request, addReaction, addThrow, addKnock, addSnail, addChalk, onCat]);
 
   const send = useCallback<Send>((message) => {
     socketRef.current?.send(JSON.stringify(message));
