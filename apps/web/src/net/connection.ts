@@ -6,6 +6,7 @@ import type { Seat } from '@tarot/engine';
 import { useReactions, type ShownReaction } from '../hooks/useReactions';
 import { useThrows, type Throw } from '../hooks/useThrows';
 import { useTableFun, type TableFun } from '../hooks/useTableFun';
+import { atoutsProblem } from '../lib/atouts';
 import { fr } from '../strings/fr';
 import { storage } from './storage';
 
@@ -131,6 +132,7 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
     socketRef.current?.close();
     storage.forgetToken(code);
   }, [code]);
+  const players = view?.options.players ?? null;
   // The host code is typed in the browser console: tarot("…") (AGENTS.md §5).
   useEffect(() => {
     // And `tarot.hacker()`: one's own name scrambling like a hacker's, for everyone, on or off.
@@ -151,15 +153,15 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
         console.info(fr.faces[face === LEGENDARY_FACE ? 'legendaryOn' : 'legendaryOff']);
       },
       atouts: (count: number, secret: string) => {
-        const valid = Number.isInteger(count) && count >= 0 && count <= 21 && Boolean(secret);
-        if (valid) send({ type: 'code', code: String(secret), trumps: count });
-        else console.info(fr.code.trumpsUsage);
+        const problem = atoutsProblem(count, secret, players);
+        if (problem === null) send({ type: 'code', code: String(secret), trumps: count });
+        else console.info(problem);
       },
     });
     return () => {
       delete host.tarot;
     };
-  }, [send]);
+  }, [send, players]);
 
   return {
     status,
