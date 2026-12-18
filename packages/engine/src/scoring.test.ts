@@ -23,7 +23,7 @@ import { dealFacts } from './index';
 const facts = (overrides: Partial<ScoreFacts>): ScoreFacts => ({
   players: 4,
   taker: 0,
-  partner: null,
+  partners: [],
   contract: 'petite',
   takerHalfPoints: 0,
   takerOudlers: 0,
@@ -488,9 +488,9 @@ describe('scoring in 3 and 5 players', () => {
 
   it('shares 2S to the taker, S to the partner and −S to each defender in 5 players', () => {
     const result = scoreDeal(
-      facts({ players: 5, taker: 1, partner: 3, takerHalfPoints: 90, takerOudlers: 2 }),
+      facts({ players: 5, taker: 1, partners: [3], takerHalfPoints: 90, takerOudlers: 2 }),
     );
-    expect(result).toMatchObject({ partner: 3, perSeat: [-29, 58, -29, 29, -29] });
+    expect(result).toMatchObject({ partners: [3], perSeat: [-29, 58, -29, 29, -29] });
   });
 
   it('gives a taker playing alone 4S in 5 players', () => {
@@ -520,7 +520,7 @@ describe('scoring in 3 and 5 players', () => {
     };
     const fiveFacts = dealFacts(finished);
     expect(fiveFacts).toMatchObject({
-      partner: 4,
+      partners: [4],
       takerHalfPoints: 174,
       takerOudlers: 2,
       chelem: { announced: false, achievedBy: 'taker' },

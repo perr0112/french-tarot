@@ -15,7 +15,7 @@ import styles from './SeatBadge.module.css';
 
 /**
  * A seat's name and state around the table: turn, dealer, taker, partner, last bid, cards; what
- * it called or shows (the called King, the taker's écart trumps) and what it
+ * it called or shows (the called cards, the taker's écart trumps) and what it
  * scored in the last deal.
  */
 export function SeatBadge({
@@ -46,7 +46,7 @@ export function SeatBadge({
     setThrowing(null);
     target.current?.focus();
   };
-  const { ecartTrumps, calledCard } = facts;
+  const { ecartTrumps, calledCards } = facts;
   const counts = [
     facts.cards === null ? null : fr.table.cards(facts.cards),
     facts.tricks === null ? null : fr.table.tricks(facts.tricks),
@@ -133,14 +133,6 @@ export function SeatBadge({
           </span>
         )}
         {facts.status && <span className={styles.status}>{facts.status}</span>}
-        {calledCard && (
-          <CardStrip
-            label={fr.table.called(cardName(calledCard))}
-            caption={facts.alone ? fr.table.calledAloneShort : fr.table.calledShort}
-            cards={[calledCard]}
-          />
-        )}
-        {ecartTrumps.length > 0 && <CardStrip label={fr.table.ecartTrumps} cards={ecartTrumps} />}
         {facts.dealScore !== null && (
           <ScoreChip
             value={facts.dealScore}
@@ -149,6 +141,14 @@ export function SeatBadge({
           />
         )}
       </div>
+      {calledCards.length > 0 && (
+        <CardStrip
+          label={fr.table.called(calledCards.map(cardName))}
+          caption={facts.alone ? fr.table.calledAloneShort : fr.table.calledShort}
+          cards={calledCards}
+        />
+      )}
+      {ecartTrumps.length > 0 && <CardStrip label={fr.table.ecartTrumps} cards={ecartTrumps} />}
     </div>
   );
 }

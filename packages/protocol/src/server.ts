@@ -1,4 +1,5 @@
 import type {
+  DealReview,
   ErrorCode,
   PlayerView,
   Seat,
@@ -22,6 +23,7 @@ export type RoomErrorCode =
   | 'SEATS_NOT_FILLED'
   | 'NOT_SEATED'
   | 'ABANDON_NOT_ALLOWED'
+  | 'REPLAY_NOT_ALLOWED'
   | 'POIGNEE_SHOWN'
   | 'REPLACED_BY_NEW_CONNECTION';
 
@@ -71,6 +73,12 @@ export interface RoomView {
   readonly poigneeShown: Seat | null;
   /** This player may drop the deal in progress for a new one (« Redonner », AGENTS.md §5). */
   readonly canAbandonDeal: boolean;
+  /** This player may play the same cards again, from the first bid (« Rejouer la donne »). */
+  readonly canReplayDeal: boolean;
+  /** The last deal laid open once it is played out, for everyone at the table; else null. */
+  readonly review: DealReview | null;
+  /** The day whose deal is played here (« Donne du jour », 2026-12-18), or null. */
+  readonly daily: string | null;
   /** Once the session is over: the seats whose players accepted to play again; else null. */
   readonly replayReady: readonly Seat[] | null;
 }
@@ -85,7 +93,12 @@ export type ServerMessage =
   /** To everyone: a fist on the table, and how many players struck together. */
   | { readonly type: 'knock'; readonly seat: Seat; readonly power: number }
   /** To everyone: a snail crosses the mat for the player who is thinking. */
-  | { readonly type: 'snail'; readonly target: Seat }
+  | {
+      readonly type: 'snail';
+      readonly target: Seat;
+      /** The bot that sent it, if one did. */
+      readonly from?: Seat;
+    }
   /** To everyone: the cat comes, purrs under a player's hand, or is sent away by one. */
   | {
       readonly type: 'cat';

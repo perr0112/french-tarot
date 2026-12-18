@@ -1,11 +1,5 @@
-import {
-  isOudler,
-  isTrump,
-  shuffle,
-  variantFor,
-  type Action,
-  type PlayerView,
-} from '@tarot/engine';
+import { isOudler, isTrump, shuffle, type Action, type PlayerView } from '@tarot/engine';
+import { biddingScale } from './bidding';
 import { legalTemplate, pickOne, type Bot } from './bot';
 import { poigneeToShow } from './poignee';
 
@@ -26,7 +20,7 @@ export const easyBot: Bot = {
     const decide = (): Action => {
       switch (template.type) {
         case 'bid': {
-          const threshold = (PETITE_STRENGTH * variantFor(view.players).cardsPerPlayer) / 18;
+          const threshold = PETITE_STRENGTH * biddingScale(view.players);
           const take = takingStrength(view) >= threshold && template.choices.includes('petite');
           return { type: 'bid', contract: take ? 'petite' : 'pass' };
         }

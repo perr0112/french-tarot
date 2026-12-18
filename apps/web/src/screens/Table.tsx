@@ -137,7 +137,8 @@ export function Table({
   // A fresh deal: nobody has spoken yet, the hand is dealt in from the dealer's seat.
   const dealing =
     deal?.phase === 'bidding' && deal.bids.length === 0 && dealNumber !== dealtBeforeJoining
-      ? { key: String(dealNumber), from: deal.dealer }
+      ? // The hand too: a deal dealt after an abandoned one has the same number.
+        { key: `${dealNumber}:${deal.hand.join()}`, from: deal.dealer }
       : null;
   // A deal played to its end keeps its last trick shown for the usual pause, so its last card
   // lands and is seen, before the result (shown at once when the page opens on it).
@@ -145,6 +146,8 @@ export function Table({
   const [resultFor, setResultFor] = useState<number | null>(() =>
     betweenDeals ? dealNumber : null,
   );
+  // The result is for one playing of the deal: played again, its last trick is seen again.
+  if (!betweenDeals && resultFor !== null) setResultFor(null);
   const showsResult = betweenDeals && (!lastTrickPause || resultFor === dealNumber);
   useEffect(() => {
     if (!betweenDeals || resultFor === dealNumber) return;
@@ -165,10 +168,20 @@ export function Table({
   const openPanel = useCallback((next: boolean) => setOpened({ panel: next, step }), [step]);
   const knock = () => send({ type: 'knock' });
   const snail = () => send({ type: 'snail' });
+  // A deal begun again has the number of the one it replaces: nothing picked in that one may stay.
+  const startOver = (type: 'abandonDeal' | 'replayDeal') => () => {
+    preselection.clear();
+    setSelection(emptySelection(''));
+    setReviewingAt(null);
+    send({ type });
+  };
+  const abandonDeal = view.canAbandonDeal ? startOver('abandonDeal') : undefined;
+  const replayDeal = view.canReplayDeal ? startOver('replayDeal') : undefined;
   const chalkHeld = useShortcuts(view.you.seat !== null, {
     onKnock: knock,
     onSnail: snail,
     onHelp: () => openPanel(!panel),
+    onRedeal: abandonDeal,
   });
   const chalkAllowed =
     deal !== null && deal.phase !== 'bidding' && deal.phase !== 'kingCall' && !showsResult;
@@ -186,9 +199,10 @@ export function Table({
         onToggleLastTrick={() => setReviewingAt(reviewLastTrick ? null : cardsPlayed)}
         onLeave={onLeave}
         onAutoplay={view.you.seat === null ? undefined : (on) => send({ type: 'autoplay', on })}
-        onAbandonDeal={view.canAbandonDeal ? () => send({ type: 'abandonDeal' }) : undefined}
+        onAbandonDeal={abandonDeal}
+        onReplayDeal={replayDeal}
       />
-      <div className={styles.felt}>
+      <div className={styles.felt} data-players={view.options.players}>
         {view.seats.map((_, seat) =>
           seat === me ? null : (
             <SeatBadge
@@ -198,7 +212,7 @@ export function Table({
               className={styles[positions[seat] ?? 'top']}
               reaction={reactions.get(seat)}
               knocking={fun.knocks.some((k) => k.seat === seat)}
-              bubbleOnLeft={positions[seat] === 'right' || positions[seat] === 'topRight'}
+              bubbleOnLeft={['right', 'topRight', 'innerRight'].includes(positions[seat] ?? '')}
               onThrow={
                 view.you.seat === null
                   ? undefined
@@ -218,7 +232,7 @@ export function Table({
           }
         >
           {showsResult ? (
-            <DealResult view={view} send={send} />
+            <DealResult view={view} send={send} onReplay={replayDeal} />
           ) : (
             deal && (
               <>
@@ -278,7 +292,13 @@ export function Table({
         />
         {view.you.seat !== null && (
           <div className={styles.react}>
-            <ShortcutCorner open={panel} onOpen={openPanel} onKnock={knock} onSnail={snail} />
+            <ShortcutCorner
+              open={panel}
+              onOpen={openPanel}
+              onKnock={knock}
+              onSnail={snail}
+              mayRedeal={view.canAbandonDeal}
+            />
             <ReactionPicker
               // A decision opening closes the row: the decision comes first.
               key={`reactions-${template?.type ?? 'none'}`}

@@ -1,14 +1,17 @@
 # Tarot
 
-French Tarot in the browser, by the official rules of the Fédération Française de Tarot (FFT), for 3, 4 or 5 players. Play with friends and bots at the same table, with no account: pick a nickname, share the table's link, fill empty seats with bots, and play a session of deals with its score sheet.
+French Tarot in the browser, by the official rules of the Fédération Française de Tarot (FFT), for 3 to 7 players. Play with friends and bots at the same table, with no account: pick a nickname, share the table's link, fill empty seats with bots, and play a session of deals with its score sheet.
 
 **Play:** <https://french-tarot.vercel.app>. The interface is in French.
 
 ## Features
 
 - **Official FFT rules**: bidding (petite, garde, garde sans, garde contre), chien and écart, calling a King at 5 players, poignées, chelem announcements, petit au bout, the Excuse, and the full scoring with a breakdown after every deal.
-- **3, 4 or 5 players**, humans and bots mixed at one table.
+- **3 to 7 players**, humans and bots mixed at one table. Six play two against four, seven play three against four (house rules: the FFT stops at five).
 - **Three bot levels**: Facile, Moyen (hand evaluation and card tracking), Difficile (Monte-Carlo simulations of the hidden hands).
+- **Practice alone**: a new deal at once (R twice), the same cards again to try another contract, and every deal laid open trick by trick once it is played.
+- **Deal of the day**: the same cards for everyone, one score to copy to friends.
+- **Bots with a character**: a sore loser, a show-off, a kind one and an impatient one, for fun only (and they can be hushed).
 - **Tables by link**: no sign-up. A player who loses the connection gets their seat back, and a bot plays it while they are away.
 - **Fair play by design**: the server deals and checks every move, and each player only ever receives what they may see.
 - **The real cards**: the 1898 Tarot nouveau by B.P. Grimaud, from the BnF's scans.

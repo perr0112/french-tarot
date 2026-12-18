@@ -1,6 +1,8 @@
 import {
   CONTRACT_RULES,
   CONTRACTS,
+  rankOf,
+  variantFor,
   type BidChoice,
   type Card,
   type LegalAction,
@@ -26,6 +28,10 @@ export interface DecisionPanelProps {
   readonly poignee: readonly Card[] | null;
   readonly onPoigneeChange: (cards: readonly Card[] | null) => void;
 }
+
+/** Kings on one row, Dames on the next, the suits in the same order. */
+const callRows = (cards: readonly Card[]) =>
+  [...cards].sort((a, b) => (rankOf(b) ?? 0) - (rankOf(a) ?? 0) || (a < b ? -1 : 1));
 
 /** The decision the game waits on from this player, docked above the hand (DESIGN.md §2). */
 export function DecisionPanel({ view, send, ecart, poignee, onPoigneeChange }: DecisionPanelProps) {
@@ -68,16 +74,20 @@ export function DecisionPanel({ view, send, ecart, poignee, onPoigneeChange }: D
         </section>
       );
     }
-    case 'callKing':
+    case 'callKing': {
+      // A card already called (7 players call two) stays in its place, disabled.
+      const called = view.deal?.calledCards ?? [];
+      const title = fr.panels.callKing(variantFor(view.options.players).calls, called.length);
       return (
-        <section className={styles.panel} aria-label={fr.panels.callKing}>
-          <p className={styles.title}>{fr.panels.callKing}</p>
+        <section className={`${styles.panel} ${styles.call}`} aria-label={title}>
+          <p className={styles.title}>{title}</p>
           <div className={styles.kings}>
-            {template.cards.map((card) => (
+            {callRows([...template.cards, ...called]).map((card) => (
               <button
                 key={card}
                 type="button"
                 className={ui.button}
+                disabled={!template.cards.includes(card)}
                 onClick={() => send({ type: 'action', action: { type: 'callKing', card } })}
               >
                 {cardName(card)}
@@ -86,6 +96,7 @@ export function DecisionPanel({ view, send, ecart, poignee, onPoigneeChange }: D
           </div>
         </section>
       );
+    }
     case 'ecart': {
       const status = ecartStatus(template, ecart);
       return (

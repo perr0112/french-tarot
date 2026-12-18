@@ -1,5 +1,6 @@
 // Tests run on Node, which provides the timing API without the DOM library's types.
 declare const performance: { now(): number };
+import { PLAYER_COUNTS, type PlayerCount } from '@tarot/engine';
 import { describe, expect, it } from 'vitest';
 import { createBot, simulateDeal, type Bot } from './index';
 
@@ -7,7 +8,7 @@ const medium = createBot('medium');
 const easy = createBot('easy');
 
 /** Total score of the Moyen seats over fixed-seed deals, Moyen and Facile alternating. */
-function mediumScore(players: 3 | 4 | 5, deals: number): { total: number; played: number } {
+function mediumScore(players: PlayerCount, deals: number): { total: number; played: number } {
   const bots = Array.from({ length: players }, (_, seat) => (seat % 2 === 0 ? medium : easy));
   let total = 0;
   let played = 0;
@@ -25,7 +26,7 @@ function mediumScore(players: 3 | 4 | 5, deals: number): { total: number; played
 }
 
 describe('Moyen against Facile (fixed seeds)', () => {
-  it.each([3, 4, 5] as const)('scores more on average in %i players', (players) => {
+  it.each(PLAYER_COUNTS)('scores more on average in %i players', (players) => {
     const { total, played } = mediumScore(players, 200);
     expect(played).toBeGreaterThan(50);
     expect(total / played).toBeGreaterThan(0);
@@ -44,7 +45,7 @@ describe('decision time', () => {
         return decision;
       },
     };
-    for (const players of [3, 4, 5] as const) {
+    for (const players of PLAYER_COUNTS) {
       for (let seed = 0; seed < 20; seed++) {
         simulateDeal({ players, dealer: 0, seed, bots: Array(players).fill(timed) });
       }

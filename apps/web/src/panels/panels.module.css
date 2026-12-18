@@ -100,7 +100,18 @@
   align-items: center;
 }
 
-/* The Kings to call: four in a row, two by two on a phone (as the contracts). */
+/* Each card's name on one line, where four fit. */
+@media (min-width: 861px) {
+  .call {
+    max-width: var(--width-wide);
+  }
+
+  .kings {
+    white-space: nowrap;
+  }
+}
+
+/* The cards to call: four in a row (the Kings, then the Dames), two by two on a phone (as the contracts). */
 .kings {
   display: grid;
   grid-template-columns: repeat(4, auto);

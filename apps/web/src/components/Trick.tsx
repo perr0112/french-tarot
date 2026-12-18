@@ -133,7 +133,7 @@ export function Trick({
       className={`${styles.figure} ${muted ? styles.muted : ''}`}
       hidden={cards.length === 0 && !collecting}
     >
-      <ol ref={list} className={styles.trick} aria-label={label}>
+      <ol ref={list} className={styles.trick} aria-label={label} data-players={positions.length}>
         {collecting?.cards.map(({ seat, card }) => (
           <li
             key={`collecting-${collecting.id}-${card}`}

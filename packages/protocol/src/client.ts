@@ -1,4 +1,4 @@
-import { ALL_CARDS, CONTRACTS, type Action, type Card } from '@tarot/engine';
+import { ALL_CARDS, CONTRACTS, PLAYER_COUNTS, type Action, type Card } from '@tarot/engine';
 import { z } from 'zod';
 import {
   BOT_LEVELS,
@@ -36,7 +36,7 @@ const action = z
 
 const options = z
   .object({
-    players: z.union([z.literal(3), z.literal(4), z.literal(5)]).optional(),
+    players: z.literal(PLAYER_COUNTS).optional(),
     deals: z.int().min(1).max(MAX_DEALS).optional(),
     chelemAnnouncements: z.boolean().optional(),
     botSpeed: z.enum(BOT_SPEEDS).optional(),
@@ -50,6 +50,8 @@ const clientMessage = z.union([
       nickname: z.string().trim().min(1).max(MAX_NICKNAME_LENGTH),
       token: z.string().min(1).max(100).optional(),
       face: z.enum(WORN_FACES).optional(),
+      /** Opening a room for the deal of the day: it starts at once, against bots. */
+      daily: z.boolean().optional(),
     })
     .transform(defined),
   z.object({ type: z.literal('configure'), options }),
@@ -69,6 +71,8 @@ const clientMessage = z.union([
   z.object({ type: z.literal('autoplay'), on: z.boolean() }),
   /** A lone player among bots: the deal in progress is dropped for a new one. */
   z.object({ type: z.literal('abandonDeal') }),
+  /** A lone player among bots: the deal in progress, or the last one, again with the same cards. */
+  z.object({ type: z.literal('replayDeal') }),
   /** Something thrown at another player, seen by everyone (seat: the target). */
   z.object({ type: z.literal('throw'), target: z.int().min(0), item: z.enum(THROW_ITEMS) }),
   /** The face one wears at the table. */

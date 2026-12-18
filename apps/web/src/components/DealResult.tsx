@@ -1,4 +1,5 @@
 import type { RoomView } from '@tarot/protocol';
+import { useState } from 'react';
 import ui from '../design/ui.module.css';
 import { formatPoints, formatScore } from '../lib/cards';
 import { sortHand } from '../lib/hand';
@@ -7,6 +8,8 @@ import { madeTone, scoreTone } from '../lib/score';
 import type { Send } from '../net/connection';
 import { fr } from '../strings/fr';
 import { ChienCards } from './Chien';
+import { ConfirmButton } from './ConfirmButton';
+import { DealReview } from './DealReview';
 import { ReadyButton } from './ReadyButton';
 import styles from './DealResult.module.css';
 
@@ -14,7 +17,17 @@ import styles from './DealResult.module.css';
  * The last deal explained, term by term, like a line of the score sheet (AGENTS.md §3.8, §6),
  * and the way to the next one. What each seat scored is shown at its seat (SeatBadge).
  */
-export function DealResult({ view, send }: { view: RoomView; send: Send }) {
+export function DealResult({
+  view,
+  send,
+  onReplay,
+}: {
+  view: RoomView;
+  send: Send;
+  /** Plays the same cards again, its score erased; undefined when not allowed. */
+  onReplay?: (() => void) | undefined;
+}) {
+  const [reviewing, setReviewing] = useState(false);
   const session = view.session;
   const record = session?.history.at(-1);
   if (!session || !record) return null;
@@ -82,13 +95,39 @@ export function DealResult({ view, send }: { view: RoomView; send: Send }) {
           <figcaption className={ui.label}>{fr.table.chien}</figcaption>
         </figure>
       )}
+      {(view.review || onReplay) && (
+        <div className={`${ui.row} ${styles.more}`}>
+          {view.review && (
+            <button
+              type="button"
+              className={`${ui.button} ${ui.quiet}`}
+              onClick={() => setReviewing(true)}
+            >
+              {fr.review.open}
+            </button>
+          )}
+          {onReplay && (
+            // Only a score is worth asking about (the day's deal keeps its first one).
+            <ConfirmButton
+              words={fr.replayDeal}
+              ask={result !== null && view.daily === null}
+              onConfirm={onReplay}
+            />
+          )}
+        </div>
+      )}
+      {reviewing && view.review && (
+        <DealReview view={view} review={view.review} onClose={() => setReviewing(false)} />
+      )}
       {session.continued && (
-        <ReadyButton
-          view={view}
-          ready={session.continued}
-          label={fr.result.continue}
-          onReady={() => send({ type: 'continue' })}
-        />
+        <div className={styles.next}>
+          <ReadyButton
+            view={view}
+            ready={session.continued}
+            label={fr.result.continue}
+            onReady={() => send({ type: 'continue' })}
+          />
+        </div>
       )}
     </section>
   );

@@ -1,5 +1,6 @@
 import {
   KING,
+  PLAYER_COUNTS,
   applyAction,
   createDeal,
   createRng,
@@ -44,7 +45,8 @@ function checkSample(real: DealState, view: PlayerView, memory: BotMemory, sampl
       expect(sample.hands[p.seat]).toContain(card);
     }
   }
-  if (typeof view.knownPartner === 'number') expect(sample.partner).toBe(view.knownPartner);
+  expect(sample.partners).toEqual(expect.arrayContaining([...view.knownPartners]));
+  if (view.partnersSettled) expect(sample.partners).toEqual(view.knownPartners);
   if (view.chien !== null) {
     expect(sorted(sample.chien)).toEqual(sorted(view.chien));
     for (const card of view.shownEcartTrumps) expect(sample.ecart).toContain(card);
@@ -84,7 +86,7 @@ function sampleAlong(players: PlayerCount, seed: number): { samples: number; fai
 }
 
 describe('sampleDeal', () => {
-  it.each([3, 4, 5] as const)(
+  it.each(PLAYER_COUNTS)(
     'deals the unseen cards as the seat could imagine them (%i players)',
     (players) => {
       let samples = 0;

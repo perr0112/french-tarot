@@ -20,7 +20,7 @@ const view = roomView(null, 0, {
         result: {
           contract: 'gardeContre',
           taker: 0,
-          partner: null,
+          partners: [],
           multiplier: 6,
           points: 39,
           oudlers: 0,

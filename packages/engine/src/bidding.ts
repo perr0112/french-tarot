@@ -2,7 +2,7 @@ import { fail, type ActionResult } from './result';
 import { CONTRACTS, type BidChoice, type Contract } from './contracts';
 import { nextSeat, type DealState, type Seat } from './deal';
 import { startEcartOrChelem } from './phases';
-import { hasKingCall } from './variant';
+import { variantFor } from './variant';
 
 const rank = (contract: Contract): number => CONTRACTS.indexOf(contract);
 
@@ -42,10 +42,10 @@ export function applyBid(state: DealState, seat: Seat, contract: BidChoice): Act
   return { ok: true, state: startContract(bidding, best.seat, best.contract) };
 }
 
-/** Moves from bidding to the king call (5 players), else on to the écart or the chelem decision. */
+/** Moves from bidding to the king call (from 5 players), else on to the écart or the chelem decision. */
 function startContract(state: DealState, taker: Seat, contract: Contract): DealState {
   const withContract: DealState = { ...state, taker, contract };
-  if (hasKingCall(state.players)) {
+  if (variantFor(state.players).calls > 0) {
     return { ...withContract, phase: 'kingCall', turn: taker };
   }
   return startEcartOrChelem(withContract);

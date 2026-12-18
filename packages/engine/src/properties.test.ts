@@ -1,6 +1,14 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { ALL_CARDS, cardHalfPoints, createDeal, dealFacts } from './index';
+import {
+  ALL_CARDS,
+  PLAYER_COUNTS,
+  cardHalfPoints,
+  createDeal,
+  dealFacts,
+  dealtHands,
+  restartDeal,
+} from './index';
 import { playRandomly } from './testing/random-player';
 
 const seeds = (players: number) =>
@@ -10,7 +18,7 @@ const seeds = (players: number) =>
     fc.integer(),
   );
 
-describe.each([3, 4, 5] as const)('random legal deals (%i players)', (players) => {
+describe.each(PLAYER_COUNTS)('random legal deals (%i players)', (players) => {
   it('always end, finished or cancelled, never refusing a legal action', () => {
     fc.assert(
       fc.property(seeds(players), ([seed, dealer, choiceSeed]) => {
@@ -18,6 +26,27 @@ describe.each([3, 4, 5] as const)('random legal deals (%i players)', (players) =
         expect(['finished', 'cancelled']).toContain(end.phase);
       }),
       { numRuns: players === 4 ? 300 : 200 },
+    );
+  });
+
+  it('can be started again as dealt, from any moment', () => {
+    fc.assert(
+      fc.property(
+        seeds(players),
+        fc.integer({ min: 0, max: 90 }),
+        ([seed, dealer, choiceSeed], steps) => {
+          const start = createDeal({ players, dealer, seed });
+          const sorted = (hands: readonly (readonly string[])[]) => hands.map((h) => [...h].sort());
+          const later = playRandomly(start, choiceSeed, steps, true);
+          expect(sorted(dealtHands(later))).toEqual(sorted(start.hands));
+          const again = restartDeal(later);
+          expect({ ...again, hands: sorted(again.hands) }).toEqual({
+            ...start,
+            hands: sorted(start.hands),
+          });
+        },
+      ),
+      { numRuns: 200 },
     );
   });
 

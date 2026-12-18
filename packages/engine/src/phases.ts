@@ -3,7 +3,7 @@ import { CONTRACT_RULES, type Contract } from './contracts';
 import { nextSeat, type DealState, type Seat } from './deal';
 
 /**
- * Once the contract (and in 5 players the called King) is settled: in petite or garde the taker
+ * Once the contract (and from 5 players the called cards) is settled: in petite or garde the taker
  * takes the chien and makes the écart, otherwise the chien stays aside.
  */
 export function startEcartOrChelem(state: DealState): DealState {

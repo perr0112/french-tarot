@@ -21,6 +21,8 @@ export interface PreselectionState {
   readonly dropped: Card | null;
   /** Preselects a card, or cancels it when it is the one already preselected. */
   readonly toggle: (card: Card) => void;
+  /** Forgets any preselected card (the deal is abandoned: the next one has the same number). */
+  readonly clear: () => void;
 }
 
 /**
@@ -95,5 +97,10 @@ export function usePreselection({
     setPreselection(card === picked ? null : { deal: dealNumber, trick, card: picked });
   };
 
-  return { available, card, dropped: paused ? null : dropped, toggle };
+  const clear = () => {
+    setDropped(null);
+    setPreselection(null);
+  };
+
+  return { available, card, dropped: paused ? null : dropped, toggle, clear };
 }

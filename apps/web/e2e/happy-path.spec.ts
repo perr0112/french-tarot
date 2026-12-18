@@ -12,11 +12,12 @@ async function playMyTurn(page: Page): Promise<void> {
   }
   const chelem = page.getByRole('button', { name: 'Ne pas annoncer' });
   if (await chelem.isVisible()) return chelem.click();
-  // Garde sans has no écart: lit cards in the hand mean it is our card to play.
+  // Cards are lit before our turn too, to be preselected: only play when told to.
+  if (!(await page.getByText('À vous de jouer').isVisible())) return;
   const playable = page
     .getByRole('list', { name: 'Votre main' })
     .getByRole('button', { disabled: false });
-  if ((await playable.count()) > 0) await playable.last().click();
+  if ((await playable.count()) > 0) await playable.last().click({ timeout: 2000 });
 }
 
 test('create a table, fill it with bots and play a deal to its score', async ({ page }) => {
@@ -33,11 +34,27 @@ test('create a table, fill it with bots and play a deal to its score', async ({ 
 
   const result = page.getByRole('region', { name: 'Fin de la donne' });
   const cancelled = page.getByRole('heading', { name: 'Donne annulée' });
+  const next = page.getByRole('button', { name: 'Continuer' });
   for (let step = 0; step < 400; step++) {
-    if ((await result.isVisible()) || (await cancelled.isVisible())) break;
+    // A cancelled deal (petit sec, all passed) has no score: on to the next one.
+    if (await cancelled.isVisible()) {
+      await next.click();
+      await expect(result).toBeHidden();
+    } else if (await result.isVisible()) break;
     await playMyTurn(page);
     await page.waitForTimeout(250);
   }
-  await expect(result.or(cancelled)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Continuer' })).toBeVisible();
+  await expect(result).toBeVisible();
+  // Nothing may lie over the result's buttons, in a low window too.
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 1000, height: 480 },
+    { width: 700, height: 900 },
+    { width: 375, height: 812 },
+  ]) {
+    await page.setViewportSize(size);
+    await next.click({ trial: true, timeout: 5000 });
+  }
+  await next.click();
+  await expect(result).toBeHidden();
 });

@@ -16,11 +16,13 @@ export interface CreateFavouredDealInput extends CreateDealInput {
 /** The trumps always in the favoured hand; the others are drawn among the lower ones. */
 const TOP_TRUMPS: readonly Card[] = ['T21', 'T20', 'T19', 'T18'];
 const TRUMPS = 11;
+/** Its other cards: the Excuse and at least two plain ones, so fewer trumps in a small hand. */
+const OTHERS = 3;
 
 /**
  * A deal where `seat` holds a strong but believable hand (AGENTS.md §5, the host code): 11
- * trumps including the 21, 20, 19 and 18, the Excuse, and plain suit cards, high or low, for
- * the rest (3 in 5 players). The other seven trumps, the plain cards and every other hand come
+ * trumps (9 in 6 players, 8 in 7) including the 21, 20, 19 and 18, the Excuse, and plain suit
+ * cards, high or low, for the rest (3 in 5 players). The other trumps, the plain cards and every other hand come
  * from `seed`: never twice the same, always reproducible. The hands are composed, not dealt
  * packet by packet as createDeal does; a draw that gives another hand a petit sec is drawn
  * again, and after ATTEMPTS the last draw is kept, cancelled or not.
@@ -37,12 +39,13 @@ export function createFavouredDeal({
 }: CreateFavouredDealInput): DealState {
   const rng = createRng(seed);
   const { cardsPerPlayer, chienSize } = variantFor(players);
+  const count = Math.min(TRUMPS, cardsPerPlayer - OTHERS);
   const lowerTrumps = ALL_CARDS.filter((c) => isTrump(c) && !TOP_TRUMPS.includes(c));
   const plain = ALL_CARDS.filter((c) => !isTrump(c) && c !== EXCUSE);
   const draw = (): DealState => {
     const hand =
       wanted === undefined
-        ? [...TOP_TRUMPS, ...shuffle(lowerTrumps, rng).slice(0, TRUMPS - TOP_TRUMPS.length), EXCUSE]
+        ? [...TOP_TRUMPS, ...shuffle(lowerTrumps, rng).slice(0, count - TOP_TRUMPS.length), EXCUSE]
         : shuffle([...TOP_TRUMPS, ...lowerTrumps], rng).slice(0, wanted);
     const others = wanted === undefined ? plain : [...plain, EXCUSE];
     hand.push(...shuffle(others, rng).slice(0, cardsPerPlayer - hand.length));

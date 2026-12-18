@@ -53,25 +53,28 @@ describe('Difficile', () => {
     });
   });
 
-  it('plays like Moyen in 5 players while it does not know the partner', () => {
-    let checked = 0;
-    for (let seed = 1; seed <= 6; seed++) {
-      let state: DealState = createDeal({ players: 5, dealer: 0, seed });
-      while (state.turn !== null) {
-        const seat = state.turn;
-        const view = getPlayerView(state, seat);
-        const moyen = medium.decide(view, emptyMemory(), createRng(seed));
-        if (view.phase === 'playing' && view.calledCard !== null && view.knownPartner === null) {
-          expect(hard.decide(view, emptyMemory(), createRng(seed)).action).toEqual(moyen.action);
-          checked++;
+  it.each([5, 6, 7] as const)(
+    'plays like Moyen in %i players until it knows the partners',
+    (players) => {
+      let checked = 0;
+      for (let seed = 1; seed <= 6; seed++) {
+        let state: DealState = createDeal({ players, dealer: 0, seed });
+        while (state.turn !== null) {
+          const seat = state.turn;
+          const view = getPlayerView(state, seat);
+          const moyen = medium.decide(view, emptyMemory(), createRng(seed));
+          if (view.phase === 'playing' && !view.partnersSettled) {
+            expect(hard.decide(view, emptyMemory(), createRng(seed)).action).toEqual(moyen.action);
+            checked++;
+          }
+          const result = applyAction(state, seat, moyen.action);
+          if (!result.ok) throw new Error(result.error.code);
+          state = result.state;
         }
-        const result = applyAction(state, seat, moyen.action);
-        if (!result.ok) throw new Error(result.error.code);
-        state = result.state;
       }
-    }
-    expect(checked).toBeGreaterThan(20);
-  });
+      expect(checked).toBeGreaterThan(20);
+    },
+  );
 
   it('shows again the trump its écart forced out, for a triple poignée (FFT p. 6)', () => {
     const { deal } = fourKingsFifteenTrumps();

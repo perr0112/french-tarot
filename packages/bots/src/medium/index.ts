@@ -26,7 +26,7 @@ export const mediumBot: Bot = {
         case 'callKing':
           return { type: 'callKing', card: chooseCalledCard(template.cards, view.hand) };
         case 'ecart':
-          return { type: 'ecart', cards: chooseEcart(template, view.hand, view.calledCard) };
+          return { type: 'ecart', cards: chooseEcart(template, view.hand, view.calledCards) };
         case 'decideChelem':
           return { type: 'decideChelem', announce: false };
         case 'playCard': {

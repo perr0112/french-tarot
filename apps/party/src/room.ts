@@ -5,7 +5,9 @@ import {
   createRng,
   createSession,
   getLegalActions,
+  getDealReview,
   getPlayerView,
+  isReplayable,
   variantFor,
   type Action,
   type DealState,
@@ -25,6 +27,7 @@ import {
   type ServerErrorCode,
   type ServerMessage,
   CHIEN_PAUSE_MS,
+  dayOf,
   POIGNEE_PAUSE_MS,
   REACTION_INTERVAL_MS,
   THROW_INTERVAL_MS,
@@ -43,6 +46,9 @@ import {
   type Reaction,
   type ThrowItem,
 } from '@tarot/protocol';
+
+import { DAILY_BOTS, DAILY_OPTIONS, dailyBotSeed, dailyDeal } from './daily';
+import { gestureAt, IMPATIENCE_MS, MOOD_GAP_MS, moodOf, type Gesture } from './moods';
 
 export { CHIEN_PAUSE_MS, TRICK_PAUSE_MS };
 
@@ -123,6 +129,12 @@ export interface RoomState {
   readonly cat?: { readonly cameAt: number; readonly until: number };
   /** A poignée being shown to the table: nobody plays until then; absent in old rooms. */
   readonly poigneeHold?: { readonly seat: Seat; readonly until: number } | null;
+  /** When a bot last did something of its own (moods.ts); absent in old rooms. */
+  readonly moodAt?: number;
+  /** How many times the impatient bot has pressed the player to act, this turn. */
+  readonly nudges?: number;
+  /** The day whose deal is played here (the deal of the day); absent in old rooms. */
+  readonly daily?: string | null;
   readonly lastActivity: number;
 }
 
@@ -210,7 +222,11 @@ export function applyRoomCommand(room: RoomState, command: RoomCommand, env: Roo
     next = visited;
     effects.push(...passing(next, { type: 'cat', event: 'comes', seat: null }).replies);
   }
+  const mood = botsReact(room, next, env);
+  if (mood) next = { ...next, moodAt: env.now };
   if (changed) effects.push(...broadcast(next, env.now));
+  // After the views: the card it is about lies on the table.
+  if (mood) effects.push(...passing(next, mood).replies);
   const wake = nextWake(next, env.now);
   if (wake !== null) effects.push({ type: 'wakeAt', at: wake });
   return { room: next, effects, persist: !outcome.passing };
@@ -257,6 +273,7 @@ function handleMessage(
           currentDeal: null,
           continued: [],
           favoured: null,
+          daily: null,
         },
       );
     case 'action':
@@ -294,6 +311,8 @@ function handleMessage(
       return done(setAutoplay(room, me, message.on, env));
     case 'abandonDeal':
       return done(abandonDeal(room, me, env));
+    case 'replayDeal':
+      return done(replayDeal(room, me, env));
   }
 }
 
@@ -381,8 +400,11 @@ function join(
     connection,
     disconnectedAt: null,
   };
+  const seated = fillSeats({ ...room, participants: [...room.participants, newcomer] });
+  // Only who opens the room may make it the deal of the day's: nobody else sits there yet.
+  const opening = room.participants.length === 0 && room.bots.every((bot) => bot === null);
   return {
-    room: fillSeats({ ...room, participants: [...room.participants, newcomer] }),
+    room: message.daily === true && opening ? startDaily(seated, env) : seated,
     replies: [reply(connection, { type: 'welcome', token: env.token })],
   };
 }
@@ -528,13 +550,24 @@ function start(room: RoomState, env: RoomEnv): RoomState | ServerErrorCode {
   return beginSession(room, dealer, env);
 }
 
+/** The deal of the day (AGENTS.md §5): a table of bots, one deal, the same for everyone. */
+function startDaily(room: RoomState, env: RoomEnv): RoomState {
+  const daily = dayOf(env.now);
+  const { dealer, seed } = dailyDeal(daily);
+  const table = withBots({ ...room, options: DAILY_OPTIONS }, DAILY_BOTS);
+  return { ...beginSession(table, dealer, { ...env, seed }), daily };
+}
+
 function beginSession(room: RoomState, dealer: Seat, env: RoomEnv): RoomState {
   const { players, deals, chelemAnnouncements } = room.options;
   const session = createSession({ players, deals, dealer, options: { chelemAnnouncements } });
   // A host code is for the session it was typed in.
   // The cat does not come at once.
   const cat = { cameAt: env.now, until: 0 };
-  return dealNext(endAutoplay({ ...room, phase: 'playing', session, favoured: null, cat }), env);
+  return dealNext(
+    endAutoplay({ ...room, phase: 'playing', session, favoured: null, daily: null, cat }),
+    env,
+  );
 }
 
 /**
@@ -584,16 +617,10 @@ function dealNext(room: RoomState, env: RoomEnv): RoomState {
   });
   if (!result.ok) return room;
   return {
-    ...room,
-    session: result.session,
-    currentDeal: result.session.deal,
-    memories: Array.from({ length: room.options.players }, emptyMemory),
-    continued: [],
-    turnSince: env.now,
+    ...withFreshDeal(room, result.session, env),
     // Used once: the code has to be typed again for another one.
     favoured: null,
     favouredTrumps: undefined,
-    poigneeHold: null,
   };
 }
 
@@ -613,7 +640,12 @@ function play(
   const sessionResult = applySessionAction(room.session, { type: 'play', seat, action });
   if (!sessionResult.ok) return sessionResult.error.code;
   const after = dealResult.state;
-  const over = sessionResult.session.phase === 'finished';
+  // The deal of the day is one deal, even passed by everyone: no other follows it.
+  const dailyOver = room.daily != null && sessionResult.session.deal === null;
+  const session: SessionState = dailyOver
+    ? { ...sessionResult.session, phase: 'finished' }
+    : sessionResult.session;
+  const over = session.phase === 'finished';
   const trickDone = after.tricks.length > deal.tricks.length;
   const chienShown = after.phase === 'ecart' && deal.phase !== 'ecart';
   // Everyone sees a completed trick, or the chien turned over, before the next move.
@@ -624,9 +656,10 @@ function play(
   return {
     ...(over ? endAutoplay(room) : room),
     phase: over ? 'finished' : 'playing',
-    session: sessionResult.session,
+    session,
     currentDeal: after,
     turnSince: now + pauseAfter,
+    nudges: 0,
     poigneeHold: poignee ? { seat, until: now + POIGNEE_PAUSE_MS } : null,
   };
 }
@@ -807,6 +840,55 @@ function catComes(before: RoomState, room: RoomState, env: RoomEnv): RoomState |
   return { ...room, cat: { cameAt: env.now, until: env.now + CAT_STAY_MS } };
 }
 
+/** The seats of the bots, from a different one each time. */
+const botSeats = (room: RoomState, draw: number): Seat[] => {
+  const seats = seatsOf(room).filter((seat) => room.bots[seat] != null);
+  const first = seats.length > 0 ? draw % seats.length : 0;
+  return [...seats.slice(first), ...seats.slice(0, first)];
+};
+const moodAtSeat = (room: RoomState, seat: Seat) =>
+  moodOf(room.code, botNumbersOf(room)[seat] ?? 0);
+
+/**
+ * What one bot does about a trick just taken, or the deal just scored (AGENTS.md §6); null most
+ * of the time. Never two close together, but the end of a deal always has its say.
+ */
+function botsReact(before: RoomState, room: RoomState, env: RoomEnv): Gesture | null {
+  const [was, deal] = [before.currentDeal, room.currentDeal];
+  if (was === null || deal === null || was === deal) return null;
+  const rested = env.now - (room.moodAt ?? -Infinity) >= MOOD_GAP_MS;
+  if (!rested && deal.phase !== 'finished') return null;
+  for (const seat of botSeats(room, env.seed)) {
+    const gesture = gestureAt(moodAtSeat(room, seat), seat, was, deal);
+    if (gesture) return gesture;
+  }
+  return null;
+}
+
+/** When the impatient bot, if one sits here, presses the player who is thinking; else null. */
+function nudgeAt(room: RoomState, now: number): number | null {
+  const deal = room.session?.deal;
+  const after = IMPATIENCE_MS[room.nudges ?? 0];
+  if (room.phase !== 'playing' || isPaused(room) || deal?.phase !== 'playing') return null;
+  if (deal.turn === null || after === undefined || impatientSeat(room) === undefined) return null;
+  return controllerOf(room, deal.turn, now).kind === 'human' ? room.turnSince + after : null;
+}
+const impatientSeat = (room: RoomState): Seat | undefined =>
+  botSeats(room, 0).find((seat) => moodAtSeat(room, seat) === 'impatient');
+
+/** A fist on the table, then a snail. */
+function nudge(room: RoomState, env: RoomEnv): Outcome {
+  const seat = impatientSeat(room);
+  const target = room.session?.deal?.turn ?? null;
+  if (seat === undefined || target === null) return { room, replies: [] };
+  const nudges = room.nudges ?? 0;
+  const gesture: Gesture =
+    nudges === 0 ? { type: 'knock', seat, power: 1 } : { type: 'snail', target, from: seat };
+  const next = { ...room, nudges: nudges + 1, moodAt: env.now };
+  // Saved, unlike a player's own knock: the alarm for the next one depends on it.
+  return { room: next, replies: passing(next, gesture).replies };
+}
+
 /** The cat stroked, or sent away: nothing once it is gone. */
 function touchCat(room: RoomState, me: Participant, act: 'pet' | 'shoo', env: RoomEnv): Outcome {
   const { cat } = room;
@@ -826,15 +908,27 @@ function touchCat(room: RoomState, me: Participant, act: 'pet' | 'shoo', env: Ro
   });
 }
 
-/** Whether `me` may abandon the deal: seated, alone with bots, a deal in progress. */
-function mayAbandonDeal(room: RoomState, me: Participant): boolean {
-  return (
-    room.phase === 'playing' &&
-    room.session?.deal != null &&
-    me.seat !== null &&
-    room.participants.filter((p) => p.seat !== null).length === 1
-  );
-}
+/** Whether `me` is the only player seated, with bots at every other seat. */
+const aloneWithBots = (room: RoomState, me: Participant): boolean =>
+  me.seat !== null && room.bots.filter((bot) => bot !== null).length === room.options.players - 1;
+
+/** Whether `me` may abandon the deal: alone with bots, a deal in progress, not the day's. */
+const mayAbandonDeal = (room: RoomState, me: Participant): boolean =>
+  room.phase === 'playing' &&
+  room.session?.deal != null &&
+  room.daily == null &&
+  aloneWithBots(room, me);
+
+/**
+ * Whether `me` may play the same deal again: alone with bots, the deal in progress or the last
+ * one over. The day's deal only once it is over: its first score is the one to compare.
+ */
+const mayReplayDeal = (room: RoomState, me: Participant): boolean =>
+  room.phase !== 'lobby' &&
+  room.currentDeal !== null &&
+  isReplayable(room.currentDeal.cancelled) &&
+  (room.daily == null || room.session?.deal == null) &&
+  aloneWithBots(room, me);
 
 /** Autoplay and the hacker name are for one session: off when it ends or a new one begins. */
 const endAutoplay = (room: RoomState): RoomState => ({
@@ -851,17 +945,33 @@ const endAutoplay = (room: RoomState): RoomState => ({
 function abandonDeal(room: RoomState, me: Participant, env: RoomEnv): RoomState | ServerErrorCode {
   if (!room.session || !mayAbandonDeal(room, me)) return 'ABANDON_NOT_ALLOWED';
   const result = applySessionAction(room.session, { type: 'abandon', seed: env.seed });
-  if (!result.ok) return result.error.code;
-  return {
-    ...room,
-    session: result.session,
-    // As dealNext: null when a petit sec cancels the new deal at once (it is then recorded).
-    currentDeal: result.session.deal,
-    memories: Array.from({ length: room.options.players }, emptyMemory),
-    turnSince: env.now,
-    poigneeHold: null,
-  };
+  return result.ok ? withFreshDeal(room, result.session, env) : result.error.code;
 }
+
+/**
+ * « Rejouer la donne »: a player alone with bots takes the same cards again, from the first bid;
+ * a deal already scored leaves the score sheet, and a session it ended goes on (AGENTS.md §5).
+ */
+function replayDeal(room: RoomState, me: Participant, env: RoomEnv): RoomState | ServerErrorCode {
+  const deal = room.currentDeal;
+  if (!room.session || !deal || !mayReplayDeal(room, me)) return 'REPLAY_NOT_ALLOWED';
+  const result = applySessionAction(room.session, { type: 'replay', deal });
+  return result.ok ? withFreshDeal(room, result.session, env) : result.error.code;
+}
+
+/** The room as a deal just dealt by `session` begins, nothing left of the one before. */
+const withFreshDeal = (room: RoomState, session: SessionState, env: RoomEnv): RoomState => ({
+  ...room,
+  phase: 'playing',
+  session,
+  // Null when a petit sec cancels the new deal at once (it is then recorded).
+  currentDeal: session.deal,
+  memories: Array.from({ length: room.options.players }, emptyMemory),
+  continued: [],
+  turnSince: env.now,
+  nudges: 0,
+  poigneeHold: null,
+});
 
 function continueToNextDeal(
   room: RoomState,
@@ -944,6 +1054,8 @@ function nextWake(room: RoomState, now: number): number | null {
   if (turn !== null) times.push(turn.dueAt);
   const autoDeal = autoDealAt(room);
   if (autoDeal !== null) times.push(autoDeal);
+  const pressing = nudgeAt(room, now);
+  if (pressing !== null) times.push(pressing);
   if (room.phase === 'playing' && !isPaused(room)) {
     // The views say when a poignée is no longer shown: sent again at that moment.
     if (room.poigneeHold && room.poigneeHold.until > now) times.push(room.poigneeHold.until);
@@ -972,11 +1084,14 @@ function wake(room: RoomState, env: RoomEnv): Outcome {
   }
   const autoDeal = autoDealAt(room);
   if (autoDeal !== null && autoDeal <= env.now) return { room: dealNext(room, env), replies: [] };
+  const pressing = nudgeAt(room, env.now);
+  if (pressing !== null && pressing <= env.now) return nudge(room, env);
   const turn = botTurn(room, env.now);
   if (turn === null || turn.dueAt > env.now) return { room, replies: [] };
   const { deal, seat, level } = turn;
   const memory = standInMemory(deal, room.memories[seat] ?? emptyMemory());
-  const decision = createBot(level).decide(getPlayerView(deal, seat), memory, createRng(env.seed));
+  const seed = room.daily == null ? env.seed : dailyBotSeed(room.daily, deal, seat);
+  const decision = createBot(level).decide(getPlayerView(deal, seat), memory, createRng(seed));
   let next = play(room, seat, decision.action, env.now);
   if (typeof next === 'string') {
     // Should never happen; a refused bot action must not freeze the table.
@@ -1057,6 +1172,9 @@ export function roomViewFor(room: RoomState, token: string, now: number): RoomVi
     deal: me.seat !== null && room.currentDeal ? getPlayerView(room.currentDeal, me.seat) : null,
     poigneeShown: poigneeShown(room, now),
     canAbandonDeal: mayAbandonDeal(room, me),
+    canReplayDeal: mayReplayDeal(room, me),
+    review: me.seat !== null && room.currentDeal ? getDealReview(room.currentDeal) : null,
+    daily: room.daily ?? null,
     replayReady: room.phase === 'finished' ? room.continued : null,
   };
 }

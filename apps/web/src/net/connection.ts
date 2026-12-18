@@ -3,6 +3,7 @@ import { LEGENDARY_FACE } from '@tarot/protocol';
 import PartySocket from 'partysocket';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Seat } from '@tarot/engine';
+import { botMoodsOn } from '../lib/botMoods';
 import { useReactions, type ShownReaction } from '../hooks/useReactions';
 import { useThrows, type Throw } from '../hooks/useThrows';
 import { useTableFun, type TableFun } from '../hooks/useTableFun';
@@ -44,9 +45,22 @@ export interface RoomConnection {
   readonly fun: TableFun;
 }
 
+/** Whether a bot did this for fun: the player may choose not to see it (« Humeurs des Jade »). */
+export function isFromBot(message: ServerMessage, seats: RoomView['seats']): boolean {
+  const from =
+    message.type === 'reaction' || message.type === 'knock'
+      ? message.seat
+      : message.type === 'throw' || message.type === 'snail'
+        ? message.from
+        : undefined;
+  return from !== undefined && seats[from]?.kind === 'bot';
+}
+
 /** One attempt to sit at the table; a new object retries, even with the same nickname. */
 export interface JoinRequest {
   readonly nickname: string;
+  /** Opens the room on the deal of the day. */
+  readonly daily: boolean;
 }
 
 /** Joins room `code` as the requested nickname (or by the stored token), keeps the latest snapshot. */
@@ -68,7 +82,7 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
 
   useEffect(() => {
     if (request === null) return;
-    const { nickname } = request;
+    const { nickname, daily } = request;
     const socket = new PartySocket({ host: PARTY_HOST, party: 'room', room: code });
     socketRef.current = socket;
     const end = { final: false };
@@ -84,14 +98,18 @@ export function useRoomConnection(code: string, request: JoinRequest | null): Ro
           nickname,
           ...(token ? { token } : {}),
           ...(face ? { face } : {}),
+          ...(daily ? { daily } : {}),
         } satisfies ClientMessage),
       );
     });
     socket.addEventListener('close', () => {
       if (!end.final) setStatus('reconnecting');
     });
+    let seats: RoomView['seats'] = [];
     socket.addEventListener('message', (event: MessageEvent<string>) => {
       const message = JSON.parse(event.data) as ServerMessage;
+      if (message.type === 'state') seats = message.view.seats;
+      if (!botMoodsOn() && isFromBot(message, seats)) return;
       if (message.type === 'welcome') storage.saveToken(code, message.token);
       else if (message.type === 'state') setView(message.view);
       else if (message.type === 'reaction') addReaction(message.seat, message.emoji);

@@ -11,12 +11,12 @@ import {
   rankOf,
   suitOf,
   trumpValue,
-  variantFor,
   type Card,
   type Contract,
   type PlayerCount,
   type Suit,
 } from '@tarot/engine';
+import { biddingScale } from '../bidding';
 
 /** Points of a suit's court cards: King and Queen together are worth more than apart. */
 function courtCardPoints(hand: readonly Card[], suit: Suit): number {
@@ -64,7 +64,7 @@ const THRESHOLDS: Readonly<Record<Contract, number>> = {
 
 /** The highest contract the hand is worth, scaled to the variant's hand size, or null. */
 export function contractWorth(hand: readonly Card[], players: PlayerCount): Contract | null {
-  const scale = variantFor(players).cardsPerPlayer / 18;
+  const scale = biddingScale(players);
   const value = handValue(hand);
   return [...CONTRACTS].reverse().find((c) => value >= THRESHOLDS[c] * scale) ?? null;
 }

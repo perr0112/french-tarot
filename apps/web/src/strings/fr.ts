@@ -18,7 +18,7 @@ const CALLED = 'Appel';
 export const fr = {
   app: {
     title: 'Tarot',
-    tagline: 'Le tarot à 3, 4 ou 5, entre amis et avec des bots.',
+    tagline: 'Le tarot de 3 à 7, entre amis et avec des bots.',
     /** The BnF's required mention stays on one line (non-breaking spaces). */
     cardCredit:
       'Cartes\u00a0: Tarot nouveau B.P. Grimaud, 1898 — Source\u00a0gallica.bnf.fr\u00a0/\u00a0BnF',
@@ -60,6 +60,7 @@ export const fr = {
     knock: 'Taper du poing sur la table',
     chalk: 'Maintenir pour dessiner à la craie',
     snail: 'Envoyer un escargot à qui réfléchit',
+    redeal: 'Appuyer deux fois pour redonner',
     knocked: (name: string) => `${name} tape du poing sur la table`,
     snailFor: (name: string) => `Un escargot passe pour ${name}`,
   },
@@ -90,9 +91,44 @@ export const fr = {
   },
   redeal: {
     button: 'Redonner',
-    confirm: 'Abandonner cette donne pour une nouvelle ?',
+    confirm: 'Abandonner cette donne ?',
     yes: 'Redonner',
+    same: 'Rejouer la même',
     stay: 'Garder',
+  },
+  /** The last deal again with the same cards, its score erased. */
+  replayDeal: {
+    button: 'Rejouer la donne',
+    confirm: 'Effacer ce score et reprendre les mêmes cartes ?',
+    yes: 'Rejouer',
+    stay: 'Garder',
+  },
+  /** Looking back at a deal, every hand shown. */
+  review: {
+    open: 'Revoir la donne',
+    title: 'La donne, cartes sur table',
+    close: 'Fermer',
+    dealt: 'Les mains distribuées',
+    ecart: 'Écart',
+    trick: (n: number, of: number) => `Pli ${n} sur ${of}`,
+    wonBy: (name: string) => `remporté par ${name}`,
+    previous: 'Précédent',
+    next: 'Suivant',
+    play: 'Lecture',
+    pause: 'Pause',
+  },
+  daily: {
+    title: 'Donne du jour',
+    of: (day: string) => `Donne du jour — ${day}`,
+    hint: 'Les mêmes cartes pour tout le monde, jusqu’à minuit.',
+    again: 'Rejouer la donne du jour',
+    yours: (score: string) => `Mon score : ${score}`,
+    score: (score: string) => `Votre score : ${score}`,
+    kept: (score: string) => `Score retenu, au premier essai : ${score}`,
+    share: 'Copier mon score',
+    shared: 'Score copié',
+    shareFailed: 'Copie impossible',
+    shareTitle: (day: string) => `Tarot, donne du jour (${day})`,
   },
   connection: {
     connecting: 'Connexion à la table…',
@@ -118,6 +154,9 @@ export const fr = {
     waiting: 'En attente d’un siège',
     settings: 'Réglages',
     players: 'Joueurs',
+    /** With partners, the sides: « 7 (3 contre 4) ». */
+    playerCount: (n: number, calls: number) =>
+      calls > 0 ? `${n} (${1 + calls} contre ${n - 1 - calls})` : `${n}`,
     deals: 'Donnes',
     chelem: 'Annonces de chelem',
     speed: 'Vitesse des bots',
@@ -182,7 +221,7 @@ export const fr = {
     disconnected: 'déconnecté',
     cards: (n: number) => (n > 1 ? `${n} cartes` : `${n} carte`),
     contract: (contract: string, taker: string) => `${contract} — ${taker}`,
-    called: (card: string) => `${CALLED} : ${card}`,
+    called: (cards: readonly string[]) => `${CALLED} : ${cards.join(' et ')}`,
     calledShort: CALLED,
     calledAloneShort: `${CALLED} (seul)`,
     chien: 'Chien',
@@ -207,8 +246,13 @@ export const fr = {
     contracts: 'Contrats',
     multiplier: (n: number) => `×${n}`,
     contract: (name: string, multiplier: number) => `${name} ×${multiplier}`,
-    callKing: 'Appelez une carte',
-    ecart: (n: number) => `Choisissez ${n} cartes pour l'écart`,
+    callKing: (calls: number, called: number) =>
+      calls < 2
+        ? 'Appelez une carte'
+        : called === 0
+          ? 'Appelez deux cartes : la première'
+          : 'Appelez la deuxième carte',
+    ecart: (n: number) => `Choisissez ${n} ${n > 1 ? 'cartes' : 'carte'} pour l'écart`,
     ecartMissing: (n: number) => (n > 0 ? `Encore ${n}` : `${-n} de trop`),
     ecartTrumps: "Un atout seulement si aucune autre carte ne peut aller à l'écart.",
     confirmEcart: "Valider l'écart",
@@ -253,6 +297,7 @@ export const fr = {
     label: 'Thème',
     auto: (season: string) => `Auto (${season.toLowerCase()})`,
     animations: 'Animations',
+    botMoods: 'Humeurs des Jade',
     back: 'Dos des cartes',
     backs: {
       grimaud: 'Grimaud 1898',
@@ -352,6 +397,8 @@ export const fr = {
     NOT_SEATED: "Vous n'êtes pas assis à la table.",
     REPLACED_BY_NEW_CONNECTION: 'Cette table a été ouverte ailleurs.',
     ABANDON_NOT_ALLOWED: 'On ne peut redonner que seul à la table avec des bots.',
+    REPLAY_NOT_ALLOWED: 'Cette donne ne peut pas être rejouée maintenant.',
+    NOTHING_TO_REPLAY: 'Aucune donne à rejouer.',
     POIGNEE_SHOWN: 'Une poignée est montrée à la table : un instant.',
     NO_DEAL_IN_PROGRESS: "Aucune donne n'est en cours.",
     DEAL_IN_PROGRESS: 'Une donne est déjà en cours.',

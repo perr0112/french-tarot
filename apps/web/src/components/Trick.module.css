@@ -39,6 +39,15 @@
   align-content: center;
 }
 
+/* Seven cards: four along the top, three along the bottom, in half columns. */
+.trick[data-players='7'] {
+  grid-template-columns: repeat(10, calc(var(--trick-card) / 2));
+  grid-template-areas:
+    '. topLeft topLeft innerLeft innerLeft innerRight innerRight topRight topRight .'
+    '. . . . . . . . . .'
+    'left left . . bottom bottom . . right right';
+}
+
 /* A collected trick, drawn under the new cards while it slides to its winner. */
 .collecting {
   pointer-events: none;
@@ -60,6 +69,12 @@
 }
 .right {
   grid-area: right;
+}
+.innerLeft {
+  grid-area: innerLeft;
+}
+.innerRight {
+  grid-area: innerRight;
 }
 .topLeft {
   grid-area: topLeft;

@@ -5,6 +5,7 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FaceIcon, FacePicker } from '../components/Face';
 import { storage } from '../net/storage';
+import { DOUBLE_PRESS_MS } from '../hooks/useShortcuts';
 import { CAT_LEAVE_MS, CAT_PURR_MS, NO_FUN, useTableFun } from '../hooks/useTableFun';
 import { dealWith, roomView, takes, playOut } from '../testing/views';
 import { Table } from './Table';
@@ -45,6 +46,47 @@ describe("the table's keys", () => {
     const list = screen.getByRole('region', { name: 'Raccourcis clavier' });
     fireEvent.keyDown(list, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Raccourcis clavier' })).toBeNull();
+  });
+});
+
+describe('R twice', () => {
+  const alone = () => roomView(playing(), 0, { canAbandonDeal: true });
+
+  it('abandons the deal at once, for a player alone with bots', () => {
+    const { send } = show(alone());
+    press('r');
+    expect(send).not.toHaveBeenCalled();
+    press('R');
+    expect(send.mock.calls).toEqual([[{ type: 'abandonDeal' }]]);
+    press('r');
+    expect(send).toHaveBeenCalledOnce();
+  });
+
+  it('does nothing when too slow, held down, or with another key between', () => {
+    vi.useFakeTimers();
+    const { send } = show(alone());
+    press('r');
+    vi.advanceTimersByTime(DOUBLE_PRESS_MS + 1);
+    press('r');
+    fireEvent.keyDown(window, { key: 'r', repeat: true });
+    press('x');
+    press('r');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('is neither heard nor listed with another player at the table', () => {
+    const { send } = show();
+    press('r');
+    press('r');
+    expect(send).not.toHaveBeenCalled();
+    press('?');
+    expect(screen.queryByText('Appuyer deux fois pour redonner')).toBeNull();
+  });
+
+  it('is listed when allowed', () => {
+    show(alone());
+    press('?');
+    expect(screen.getByText('Appuyer deux fois pour redonner')).toBeTruthy();
   });
 });
 

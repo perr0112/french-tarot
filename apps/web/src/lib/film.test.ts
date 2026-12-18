@@ -8,7 +8,7 @@ const deal = (change: Partial<Breakdown>): SessionDealRecord => ({
   result: {
     contract: 'petite',
     taker: 0,
-    partner: null,
+    partners: [],
     multiplier: 1,
     points: 50,
     oudlers: 1,
@@ -56,7 +56,7 @@ describe('the end-of-session film', () => {
   it('counts what changed hands, not the score per defender', () => {
     // 5 players: alone, 400 points change hands; with a partner, 360.
     const alone = deal({ dealScore: 100, perSeat: [400, -100, -100, -100, -100] });
-    const paired = deal({ dealScore: 120, partner: 1, perSeat: [240, 120, -120, -120, -120] });
+    const paired = deal({ dealScore: 120, partners: [1], perSeat: [240, 120, -120, -120, -120] });
     expect(filmScript([paired, alone], 5)?.highlight).toBe(alone.result);
   });
 

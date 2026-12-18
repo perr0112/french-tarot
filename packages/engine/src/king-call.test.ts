@@ -38,15 +38,15 @@ describe('king call (5 players)', () => {
 
   it('makes the holder of the called King the partner, then goes on to the écart', () => {
     const deal = play(takeWith(fiveDeal(), 0, 'garde'), [[0, callKing('H14')]]);
-    expect(deal).toMatchObject({ calledCard: 'H14', partner: 4, phase: 'ecart', turn: 0 });
+    expect(deal).toMatchObject({ calledCards: ['H14'], partners: [4], phase: 'ecart', turn: 0 });
     expect(deal.hands[0]).toHaveLength(18);
   });
 
   it('leaves the taker alone when the called King is in their hand or in the chien', () => {
     const own = play(takeWith(fiveDeal(), 4, 'garde'), [[4, callKing('S14')]]);
-    expect(own).toMatchObject({ calledCard: 'S14', partner: null });
+    expect(own).toMatchObject({ calledCards: ['S14'], partners: [] });
     const inChien = play(takeWith(fiveDeal(), 0, 'gardeSans'), [[0, callKing('C14')]]);
-    expect(inChien).toMatchObject({ partner: null, phase: 'chelemDecision', turn: 0 });
+    expect(inChien).toMatchObject({ partners: [], phase: 'chelemDecision', turn: 0 });
   });
 
   it('has a taker holding the four Kings call a Dame', () => {
@@ -59,7 +59,7 @@ describe('king call (5 players)', () => {
       ok: false,
       error: { code: 'KING_CALL_INVALID' },
     });
-    expect(play(deal, [[4, callKing('C13')]])).toMatchObject({ partner: null });
+    expect(play(deal, [[4, callKing('C13')]])).toMatchObject({ partners: [] });
   });
 
   it('refuses a king call outside its phase', () => {
@@ -70,7 +70,7 @@ describe('king call (5 players)', () => {
   });
 
   it('does not exist in 4 players', () => {
-    expect(takeWith(simpleDeal(), 1, 'garde')).toMatchObject({ phase: 'ecart', partner: null });
+    expect(takeWith(simpleDeal(), 1, 'garde')).toMatchObject({ phase: 'ecart', partners: [] });
   });
 });
 
@@ -132,6 +132,8 @@ describe('first lead (5 players)', () => {
   });
 });
 
+const ALONE = { knownPartners: [], partnersSettled: true };
+
 describe('partner in the player view (5 players)', () => {
   const called = play(takeWith(fiveDeal(4), 0, 'gardeSans'), [
     [0, callKing('H14')],
@@ -139,9 +141,17 @@ describe('partner in the player view (5 players)', () => {
   ]);
 
   it('shows the called card to everyone, and the partner only to its holder', () => {
-    expect(getPlayerView(called, 4)).toMatchObject({ calledCard: 'H14', knownPartner: 4 });
+    expect(getPlayerView(called, 4)).toMatchObject({
+      calledCards: ['H14'],
+      knownPartners: [4],
+      partnersSettled: true,
+    });
     for (const seat of [0, 1, 2, 3]) {
-      expect(getPlayerView(called, seat)).toMatchObject({ calledCard: 'H14', knownPartner: null });
+      expect(getPlayerView(called, seat)).toMatchObject({
+        calledCards: ['H14'],
+        knownPartners: [],
+        partnersSettled: false,
+      });
     }
   });
 
@@ -153,13 +163,13 @@ describe('partner in the player view (5 players)', () => {
       [3, card('T17')],
       [4, card('H14')],
     ]);
-    expect(getPlayerView(played, 1).knownPartner).toBe(4);
+    expect(getPlayerView(played, 1).knownPartners).toEqual([4]);
   });
 
   it('tells the taker holding the called King they play alone, and nobody else', () => {
     const own = play(takeWith(fiveDeal(), 4, 'gardeSans'), [[4, callKing('S14')]]);
-    expect(getPlayerView(own, 4).knownPartner).toBe('alone');
-    expect(getPlayerView(own, 0).knownPartner).toBeNull();
+    expect(getPlayerView(own, 4)).toMatchObject(ALONE);
+    expect(getPlayerView(own, 0).partnersSettled).toBe(false);
   });
 
   it('keeps telling the taker they play alone after discarding the called card', () => {
@@ -168,19 +178,19 @@ describe('partner in the player view (5 players)', () => {
       [4, callKing('S13')],
       [4, { type: 'ecart', cards: ['S11', 'S12', 'S13'] }],
     ]);
-    expect(getPlayerView(deal, 4).knownPartner).toBe('alone');
+    expect(getPlayerView(deal, 4)).toMatchObject(ALONE);
   });
 
   it('tells everyone the taker plays alone when the revealed chien holds the called King', () => {
     const inChien = play(takeWith(fiveDeal(), 0, 'petite'), [[0, callKing('C14')]]);
-    expect(getPlayerView(inChien, 2).knownPartner).toBe('alone');
+    expect(getPlayerView(inChien, 2)).toMatchObject(ALONE);
   });
 
   it('hides a called King left in a hidden chien until the deal ends', () => {
     const hidden = play(takeWith(fiveDeal(), 0, 'gardeSans'), [[0, callKing('C14')]]);
-    expect(getPlayerView(hidden, 0).knownPartner).toBeNull();
+    expect(getPlayerView(hidden, 0).partnersSettled).toBe(false);
     const finished = playRandomly(hidden, 1);
     expect(finished.phase).toBe('finished');
-    expect(getPlayerView(finished, 2).knownPartner).toBe('alone');
+    expect(getPlayerView(finished, 2)).toMatchObject(ALONE);
   });
 });

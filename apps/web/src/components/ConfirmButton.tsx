@@ -20,10 +20,13 @@ export function ConfirmButton({
   words,
   ask,
   onConfirm,
+  other,
 }: {
   words: ConfirmWords;
   ask: boolean;
   onConfirm: () => void;
+  /** Another way to go on, offered beside the first. */
+  other?: { readonly label: string; readonly onChoose: () => void } | undefined;
 }) {
   const [asking, setAsking] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -78,6 +81,18 @@ export function ConfirmButton({
       >
         {words.yes}
       </button>
+      {other && (
+        <button
+          type="button"
+          className={`${ui.button} ${ui.quiet}`}
+          onClick={() => {
+            close();
+            other.onChoose();
+          }}
+        >
+          {other.label}
+        </button>
+      )}
       <button type="button" className={ui.button} onClick={close} autoFocus>
         {words.stay}
       </button>

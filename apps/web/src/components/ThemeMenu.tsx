@@ -1,4 +1,5 @@
 import { CARD_BACKS } from '../cards/backs';
+import { setBotMoods, useBotMoods } from '../lib/botMoods';
 import { setCardBack, useCardBack } from '../lib/cardBack';
 import { CardBack } from './Card';
 import { useEffect, useRef, useState } from 'react';
@@ -15,15 +16,41 @@ import { fr } from '../strings/fr';
 import { SEASON_THEMES, SEASONS } from '../themes/seasons';
 import styles from './ThemeMenu.module.css';
 
+function Switch({
+  label,
+  on,
+  onChange,
+}: {
+  label: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      className={styles.switch}
+      onClick={() => onChange(!on)}
+    >
+      {label}
+      <span className={styles.track} aria-hidden="true">
+        <span className={styles.thumb} />
+      </span>
+    </button>
+  );
+}
+
 /**
  * This player's theme (DESIGN.md §3.1): the season of the day or one of the four, each shown by
- * its colour, and the drifting decorations on or off. Kept in the browser; the room never
+ * its colour, and the drifting decorations and the bots' moods on or off. Kept in the browser; the room never
  * knows it. Escape, a click elsewhere or a choice closes it, the focus back on its button.
  */
 export function ThemeMenu({ className }: { className?: string | undefined }) {
   const preference = useThemePreference();
   const season = useSeason();
   const animations = useAnimations();
+  const botMoods = useBotMoods();
   const back = useCardBack();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -112,18 +139,8 @@ export function ThemeMenu({ className }: { className?: string | undefined }) {
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={animations}
-            className={styles.switch}
-            onClick={() => setAnimations(!animations)}
-          >
-            {fr.theme.animations}
-            <span className={styles.track} aria-hidden="true">
-              <span className={styles.thumb} />
-            </span>
-          </button>
+          <Switch label={fr.theme.animations} on={animations} onChange={setAnimations} />
+          <Switch label={fr.theme.botMoods} on={botMoods} onChange={setBotMoods} />
         </div>
       )}
     </div>

@@ -17,14 +17,15 @@
 
 .felt {
   display: grid;
-  grid-template-columns: 1fr minmax(0, 3fr) 1fr;
+  /* The middle in two halves: seven players put two seats at the top, one in each. */
+  grid-template-columns: 1fr minmax(0, 1.5fr) minmax(0, 1.5fr) 1fr;
   /* The middle row keeps its height (see .centre) and the space left goes below it, so the
      centre never moves when a decision panel opens or closes. */
   grid-template-rows: auto auto 1fr;
   grid-template-areas:
-    'topLeft top topRight'
-    'left centre right'
-    '. . .';
+    'topLeft top top topRight'
+    'left centre centre right'
+    '. . . .';
   align-items: center;
   justify-items: center;
   padding: var(--space-2) var(--space-4);
@@ -33,6 +34,12 @@
 
 .top {
   grid-area: top;
+}
+.innerLeft {
+  grid-area: 1 / 2;
+}
+.innerRight {
+  grid-area: 1 / 3;
 }
 .topLeft {
   grid-area: topLeft;
@@ -63,13 +70,27 @@
   padding-bottom: var(--space-2);
 }
 
+/* Its empty parts let clicks through to what lies under them. */
+.bottom {
+  pointer-events: none;
+}
+
+.bottom > * {
+  pointer-events: auto;
+}
+
 .decision {
   grid-area: decision;
+  pointer-events: none;
   display: grid;
   justify-items: center;
   /* Above the score slip and its sheet: a choice is never hidden. */
   position: relative;
   z-index: 2;
+}
+
+.decision > * {
+  pointer-events: auto;
 }
 
 .me {
@@ -112,7 +133,7 @@
   display: grid;
   place-items: center;
   /* The mat: a small part of the table, just what the cards need. Its size never changes,
-     whatever lies there (the chien, a trick of 3 to 5 cards and its caption, nothing): a full
+     whatever lies there (the chien, a trick of 3 to 7 cards and its caption, nothing): a full
      trick is two cards high and five wide (Trick), its caption one line under it. */
   width: min(100%, var(--width-mat));
   min-width: min(100%, calc(var(--card-trick) * 5 + var(--space-7) * 2));
@@ -182,6 +203,25 @@
     align-self: start;
   }
 
+  /* Six opponents: two by two, still in order around the table. */
+  .felt[data-players='7'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'innerLeft innerRight'
+      'topLeft topRight'
+      'left right'
+      'centre centre';
+    grid-template-rows: repeat(4, auto);
+  }
+
+  .innerLeft {
+    grid-area: innerLeft;
+  }
+
+  .innerRight {
+    grid-area: innerRight;
+  }
+
   /* The deal's result is higher than the mat there: the mat grows with it, so nothing of it
      (« Continuer ») lies under the badge below. */
   .centre:has(> section) {
@@ -211,6 +251,27 @@
 /* The chien and the trick share the centre: a chien leaving overlaps the first card played. */
 .centre > * {
   grid-area: 1 / 1;
+}
+
+/* The deal's result is higher than the mat: it lies over the board, whole in the window whatever
+   its height, above the badge and the scores. Only what a player opens there comes over it. */
+@media (min-width: 601px) {
+  .centre > section {
+    --result-top: calc(var(--board-gap) + var(--space-8));
+    --result-bottom: calc(var(--board-gap) + var(--space-4));
+    position: fixed;
+    z-index: 2;
+    inset: var(--result-top) 0 var(--result-bottom);
+    margin: auto;
+    height: fit-content;
+    max-height: calc(100dvh - var(--result-top) - var(--result-bottom));
+    overflow-y: auto;
+  }
+
+  .felt > :has([aria-expanded='true']),
+  .bottom:has([aria-expanded='true']) {
+    z-index: 3;
+  }
 }
 
 /* On a phone the two buttons fit beside the badge, never under it. */

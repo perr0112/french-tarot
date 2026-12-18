@@ -115,6 +115,8 @@ export function Hand({
       rememberHandBox(card, box);
     }
     boxes.current = now;
+    // Once someone has spoken: the same cards dealt again later are dealt in again.
+    if (dealKey === null) dealt.current = null;
     if (dealKey !== null && dealer !== null && dealt.current !== dealKey) {
       dealt.current = dealKey;
       endDeal.current = dealIn(slots, seatBox(dealer));

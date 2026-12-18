@@ -22,15 +22,15 @@ export interface SeatFacts {
   readonly dealScore: number | null;
   /** The trumps the taker had to show in the écart. */
   readonly ecartTrumps: readonly Card[];
-  /** The card the taker called (5 players), shown at the taker's seat. */
-  readonly calledCard: Card | null;
-  /** The taker is known to play alone (they called their own card, or one in the chien). */
+  /** The cards the taker called (from 5 players), shown at the taker's seat. */
+  readonly calledCards: readonly Card[];
+  /** The taker is known to play alone (they called their own cards, or the chien's). */
   readonly alone: boolean;
 }
 
 /**
  * Whether the chien, set aside unseen, counts for this seat: the taker in a garde sans, each
- * defender in a garde contre (in 5 players, once the partner is known, so nothing leaks).
+ * defender in a garde contre (from 5 players, once every partner is known, so nothing leaks).
  */
 function holdsChien(view: RoomView, seat: Seat): boolean {
   const deal = view.deal;
@@ -43,9 +43,7 @@ function holdsChien(view: RoomView, seat: Seat): boolean {
     case 'taker':
       return seat === deal.taker;
     case 'defence':
-      if (seat === deal.taker) return false;
-      if (deal.players < 5) return true;
-      return deal.knownPartner !== null && seat !== deal.knownPartner;
+      return seat !== deal.taker && deal.partnersSettled && !deal.knownPartners.includes(seat);
   }
 }
 
@@ -56,7 +54,7 @@ export function seatFacts(view: RoomView, seat: Seat): SeatFacts {
   const tags: string[] = [];
   if (deal?.dealer === seat) tags.push(fr.table.dealer);
   if (deal?.taker === seat) tags.push(fr.table.taker);
-  if (deal?.knownPartner === seat) tags.push(fr.table.partner);
+  if (deal?.knownPartners.includes(seat)) tags.push(fr.table.partner);
   if (holdsChien(view, seat)) tags.push(fr.table.withChien);
   const bid =
     deal?.phase === 'bidding' ? deal.bids.filter((b) => b.seat === seat).at(-1) : undefined;
@@ -86,7 +84,11 @@ export function seatFacts(view: RoomView, seat: Seat): SeatFacts {
       deal?.phase === 'playing' || deal?.phase === 'finished' ? (deal.tricksWon[seat] ?? 0) : null,
     dealScore: lastResult?.perSeat[seat] ?? null,
     ecartTrumps: deal?.taker === seat ? deal.shownEcartTrumps : [],
-    calledCard: deal?.taker === seat ? deal.calledCard : null,
-    alone: deal?.taker === seat && deal.knownPartner === 'alone',
+    calledCards: deal?.taker === seat ? deal.calledCards : [],
+    alone:
+      deal?.taker === seat &&
+      deal.calledCards.length > 0 &&
+      deal.partnersSettled &&
+      deal.knownPartners.length === 0,
   };
 }

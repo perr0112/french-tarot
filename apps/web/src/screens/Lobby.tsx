@@ -1,3 +1,4 @@
+import { PLAYER_COUNTS, variantFor, type PlayerCount } from '@tarot/engine';
 import { BOT_LEVELS, BOT_SPEEDS, MAX_DEALS, type RoomView } from '@tarot/protocol';
 import { useState } from 'react';
 import ui from '../design/ui.module.css';
@@ -136,13 +137,13 @@ export function Lobby({
               onChange={(e) =>
                 send({
                   type: 'configure',
-                  options: { players: Number(e.target.value) as 3 | 4 | 5 },
+                  options: { players: Number(e.target.value) as PlayerCount },
                 })
               }
             >
-              {[3, 4, 5].map((n) => (
+              {PLAYER_COUNTS.map((n) => (
                 <option key={n} value={n}>
-                  {n}
+                  {fr.lobby.playerCount(n, variantFor(n).calls)}
                 </option>
               ))}
             </select>

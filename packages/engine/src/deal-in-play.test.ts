@@ -36,7 +36,7 @@ const inputOf = (state: DealState): CreateDealInPlayInput => ({
   bids: state.bids,
   taker: state.taker as Seat,
   contract: state.contract as NonNullable<DealState['contract']>,
-  calledCard: state.calledCard,
+  calledCards: state.calledCards,
   chelemAnnounced: state.chelemAnnounced,
   poignees: state.poignees,
   tricks: state.tricks,

@@ -2,6 +2,7 @@ import {
   ALL_CARDS,
   applyAction,
   createDealFromHands,
+  getDealReview,
   getPlayerView,
   type Action,
   type Card,
@@ -78,6 +79,9 @@ export function roomView(
     deal: deal ? getPlayerView(deal, seat) : null,
     poigneeShown: null,
     canAbandonDeal: false,
+    canReplayDeal: false,
+    review: deal && getDealReview(deal),
+    daily: null,
     replayReady: null,
     ...overrides,
   };

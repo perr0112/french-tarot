@@ -38,10 +38,10 @@ export interface DealState {
   readonly bids: readonly Bid[];
   readonly taker: Seat | null;
   readonly contract: Contract | null;
-  /** The card the taker called (5 players), or null. */
-  readonly calledCard: Card | null;
-  /** The partner (5 players): holder of the called card; null when the taker plays alone. */
-  readonly partner: Seat | null;
+  /** The cards the taker called, in order: one in 5 and 6 players, two in 7 (AGENTS.md §3.5). */
+  readonly calledCards: readonly Card[];
+  /** The partners, in seat order: who holds a called card; none when the taker plays alone. */
+  readonly partners: readonly Seat[];
   /** Cards the taker discarded (petite, garde); hidden except for trumps. */
   readonly ecart: readonly Card[];
   readonly chelemAnnounced: boolean;
@@ -67,9 +67,22 @@ export function nextSeat(seat: Seat, players: number): Seat {
   return (seat + 1) % players;
 }
 
-/** Whether a seat is on the taker's side: the taker, or the partner in 5 players. */
+/** Whether a seat is on the taker's side: the taker, or a partner (from 5 players). */
 export function isTakerSide(state: DealState, seat: Seat): boolean {
-  return seat === state.taker || seat === state.partner;
+  return seat === state.taker || state.partners.includes(seat);
+}
+
+/**
+ * The partners, in seat order: every seat but the taker's holding a called card, once even if it
+ * holds both. `holderOf`: the seat a card is or was held by, or null when it is set aside.
+ */
+export function partnersFrom(
+  calledCards: readonly Card[],
+  taker: Seat,
+  holderOf: (card: Card) => Seat | null,
+): readonly Seat[] {
+  const holders = calledCards.map(holderOf).filter((seat) => seat !== null && seat !== taker);
+  return [...new Set(holders as Seat[])].sort((a, b) => a - b);
 }
 
 /** Every card played so far, in order, with the seat that played it. */
@@ -92,7 +105,8 @@ export function handsWithout(
 
 /**
  * Shuffles with the seed, then deals literally (AGENTS.md §3.2): packets of `dealBatch` cards
- * to each seat in turn from the dealer's next seat, and chien cards one at a time between
+ * to each seat in turn from the dealer's next seat (a smaller last round when the hand is not a
+ * multiple of it: 3, 3, 3 and 2 in 7 players), and chien cards one at a time between
  * packets — never the first or last card of the deck.
  */
 export function createDeal({ players, dealer, seed, options }: CreateDealInput): DealState {
@@ -100,7 +114,7 @@ export function createDeal({ players, dealer, seed, options }: CreateDealInput):
   const rng = createRng(seed);
   const deck = shuffle(ALL_CARDS, rng);
 
-  const packets = (variant.players * variant.cardsPerPlayer) / variant.dealBatch;
+  const packets = players * Math.ceil(variant.cardsPerPlayer / variant.dealBatch);
   // Gaps between packets 1..packets-1 that receive one chien card each.
   const gaps = shuffle(
     Array.from({ length: packets - 1 }, (_, i) => i + 1),
@@ -113,7 +127,9 @@ export function createDeal({ players, dealer, seed, options }: CreateDealInput):
   let seat = nextSeat(dealer, players);
   for (let packet = 0; packet < packets; packet++) {
     if (gaps.includes(packet)) chien.push(deck[cursor++] as Card);
-    for (let i = 0; i < variant.dealBatch; i++) hands[seat]?.push(deck[cursor++] as Card);
+    const dealt = hands[seat]?.length ?? 0;
+    const size = Math.min(variant.dealBatch, variant.cardsPerPlayer - dealt);
+    for (let i = 0; i < size; i++) hands[seat]?.push(deck[cursor++] as Card);
     seat = nextSeat(seat, players);
   }
 
@@ -158,8 +174,8 @@ function startDeal(base: DealBase): DealState {
     bids: [],
     taker: null,
     contract: null,
-    calledCard: null,
-    partner: null,
+    calledCards: [],
+    partners: [],
     ecart: [],
     chelemAnnounced: false,
     poignees: [],

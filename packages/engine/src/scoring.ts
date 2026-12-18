@@ -1,7 +1,7 @@
 import { EXCUSE, PETIT, cardHalfPoints, isOudler, type Card } from './cards';
 import { CONTRACT_RULES, type Contract } from './contracts';
 import { isTakerSide, type DealState, type Seat } from './deal';
-import { POIGNEE_BONUS, variantFor, type PlayerCount, type PoigneeLevel } from './variant';
+import { POIGNEE_BONUS, type PlayerCount, type PoigneeLevel } from './variant';
 
 export type Side = 'taker' | 'defence';
 
@@ -14,7 +14,7 @@ const NEEDED_BY_OUDLERS: Readonly<Record<OudlerCount, number>> = { 0: 56, 1: 51,
 export interface ScoreFacts {
   readonly players: PlayerCount;
   readonly taker: Seat;
-  readonly partner: Seat | null;
+  readonly partners: readonly Seat[];
   readonly contract: Contract;
   readonly takerHalfPoints: number;
   readonly takerOudlers: OudlerCount;
@@ -27,9 +27,9 @@ export interface ScoreFacts {
 export interface Breakdown {
   readonly contract: Contract;
   readonly taker: Seat;
-  readonly partner: Seat | null;
+  readonly partners: readonly Seat[];
   readonly multiplier: number;
-  /** The taker's side's points, which may end in a half point in 3 or 5 players. */
+  /** The taker's side's points, which may end in a half point in 3, 5 or 7 players. */
   readonly points: number;
   readonly oudlers: number;
   readonly needed: number;
@@ -51,13 +51,14 @@ function chelemTerm({ announced, achievedBy }: ScoreFacts['chelem']): number {
   return announced ? -200 : 0;
 }
 
-function shareOf({ players, taker, partner }: ScoreFacts, seat: Seat): number {
-  const { alone, withPartner } = variantFor(players).scoreShares;
-  if (partner !== null && withPartner !== null) {
-    if (seat === taker) return withPartner.taker;
-    return seat === partner ? withPartner.partner : withPartner.defender;
-  }
-  return seat === taker ? alone.taker : alone.defender;
+/**
+ * How many times S a seat gets (AGENTS.md §3.8): each defender pays S, each partner gets S, and
+ * the taker gets the rest, so the deal sums to zero in every variant.
+ */
+function shareOf({ players, taker, partners }: ScoreFacts, seat: Seat): number {
+  if (partners.includes(seat)) return 1;
+  const defenders = players - 1 - partners.length;
+  return seat === taker ? defenders - partners.length : -1;
 }
 
 export function scoreDeal(facts: ScoreFacts): Breakdown {
@@ -83,7 +84,7 @@ export function scoreDeal(facts: ScoreFacts): Breakdown {
   return {
     contract: facts.contract,
     taker: facts.taker,
-    partner: facts.partner,
+    partners: facts.partners,
     multiplier,
     points,
     oudlers: facts.takerOudlers,
@@ -140,7 +141,7 @@ export function dealFacts(state: DealState): ScoreFacts {
   return {
     players: state.players,
     taker,
-    partner: state.partner,
+    partners: state.partners,
     contract,
     takerHalfPoints,
     takerOudlers: won.taker.filter(isOudler).length as OudlerCount,
