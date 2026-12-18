@@ -19,6 +19,7 @@ export function InfoBar({
   onLeave,
   onAutoplay,
   onAbandonDeal,
+  onReplayDeal,
 }: {
   view: RoomView;
   showingLastTrick: boolean;
@@ -28,6 +29,8 @@ export function InfoBar({
   onAutoplay?: ((on: boolean) => void) | undefined;
   /** Offered to a lone player among bots while a deal is in progress. */
   onAbandonDeal?: (() => void) | undefined;
+  /** Offered with it: the same cards again, rather than new ones. */
+  onReplayDeal?: (() => void) | undefined;
 }) {
   const deal = view.deal;
   const me = view.you.seat === null ? undefined : view.seats[view.you.seat];
@@ -35,6 +38,7 @@ export function InfoBar({
   return (
     <header className={styles.bar}>
       <div className={styles.facts}>
+        {view.daily !== null && <span>{fr.daily.title}</span>}
         {deal?.contract && deal.taker !== null && (
           <strong>{fr.table.contract(fr.bid[deal.contract], seatName(view, deal.taker))}</strong>
         )}
@@ -46,7 +50,14 @@ export function InfoBar({
             {showingLastTrick ? fr.table.hideLastTrick : fr.table.lastTrick}
           </button>
         )}
-        {onAbandonDeal && <ConfirmButton words={fr.redeal} ask onConfirm={onAbandonDeal} />}
+        {onAbandonDeal && (
+          <ConfirmButton
+            words={fr.redeal}
+            ask
+            onConfirm={onAbandonDeal}
+            other={onReplayDeal && { label: fr.redeal.same, onChoose: onReplayDeal }}
+          />
+        )}
         {onAutoplay && (
           <button
             type="button"

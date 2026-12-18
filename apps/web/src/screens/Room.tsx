@@ -4,7 +4,7 @@ import ui from '../design/ui.module.css';
 import { errorMessage } from '../lib/errors';
 import { FacePicker } from '../components/Face';
 import { useRoomConnection, type JoinRequest } from '../net/connection';
-import { navigate } from '../net/routing';
+import { navigate, routeState } from '../net/routing';
 import { storage } from '../net/storage';
 import { fr } from '../strings/fr';
 import { Final } from './Final';
@@ -16,9 +16,10 @@ const ERROR_SHOWN_MS = 4000;
 
 /** One room: asks for a nickname if needed, then shows the lobby, the table or the ranking. */
 export function Room({ code }: { code: string }) {
+  const [daily] = useState(() => routeState().daily === true);
   const [request, setRequest] = useState<JoinRequest | null>(() => {
     const nickname = storage.nickname();
-    return nickname === null ? null : { nickname };
+    return nickname === null ? null : { nickname, daily };
   });
   const { status, view, error, send, dismissError, leave, reactions, throws, fun } =
     useRoomConnection(code, request);
@@ -59,7 +60,7 @@ export function Room({ code }: { code: string }) {
         taken={status === 'nicknameTaken'}
         onSubmit={(name) => {
           storage.saveNickname(name);
-          setRequest({ nickname: name });
+          setRequest({ nickname: name, daily });
         }}
       />
     );
@@ -100,7 +101,7 @@ export function Room({ code }: { code: string }) {
         />
       )}
       {view?.phase === 'finished' && (
-        <Final view={view} send={send} onLeave={onLeave} film={played} />
+        <Final view={view} send={send} onLeave={onLeave} film={played && view.daily === null} />
       )}
     </>
   );

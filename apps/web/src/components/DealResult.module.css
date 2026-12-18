@@ -1,7 +1,13 @@
 /* A slip of the score sheet: narrow, the figures in one column, the total in bold. */
 .result {
+  --slip-padding: var(--space-4);
   width: min(var(--width-narrow), 100%);
   margin-inline: auto;
+}
+
+/* Over the panel's own padding, whichever stylesheet loads last. */
+section.result {
+  padding-block: var(--slip-padding);
 }
 
 .headline {
@@ -49,4 +55,37 @@
   justify-items: center;
   gap: var(--space-1);
   margin: var(--space-3) 0;
+}
+
+/* Looking back at the deal, or playing it again: quiet links on the slip's light ground. */
+.more {
+  margin-bottom: var(--space-2);
+  text-align: center;
+}
+
+.more button {
+  padding-inline: var(--space-2);
+  color: var(--color-ink);
+}
+
+/* Always in view, when the slip scrolls in a low window (Table). */
+.next {
+  position: sticky;
+  /* Down to the slip's edge: nothing scrolls past under the button. */
+  bottom: calc(var(--slip-padding) * -1);
+  margin-bottom: calc(var(--slip-padding) * -1);
+  padding-bottom: var(--slip-padding);
+  background: var(--color-surface);
+}
+
+/* A low screen (a laptop): a shorter slip, clear of the scores at the top seats. */
+@media (max-height: 900px) and (min-width: 601px) {
+  .result {
+    --slip-padding: var(--space-3);
+  }
+
+  .terms,
+  .chienFigure {
+    margin-block: var(--space-2);
+  }
 }

@@ -34,6 +34,8 @@ export const tokens = {
     'chalk-2': '#FFD166',
     'chalk-3': '#F7A1C4',
     'chalk-4': '#A8E6A1',
+    'chalk-5': '#FFB085',
+    'chalk-6': '#C8B6FF',
     /** Captions laid on the mat (the chien, the last trick). */
     'ink-on-mat-muted': '#E2D8CA',
     surface: '#FAFAF7',

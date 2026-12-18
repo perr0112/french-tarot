@@ -3,6 +3,7 @@ import { isTrump, type Card } from './cards';
 import { chienIsRevealed, type Contract } from './contracts';
 import {
   handOf,
+  partnersFrom,
   playedCards,
   type Bid,
   type CancelReason,
@@ -13,7 +14,7 @@ import {
 import type { CurrentTrick, Trick } from './play';
 import type { Poignee } from './poignee';
 import type { Breakdown } from './scoring';
-import type { PlayerCount } from './variant';
+import { variantFor, type PlayerCount } from './variant';
 
 /**
  * What one seat may know about a deal (AGENTS.md §2): its own hand and what the rules reveal.
@@ -31,13 +32,15 @@ export interface PlayerView {
   readonly bids: readonly Bid[];
   readonly taker: Seat | null;
   readonly contract: Contract | null;
-  /** The card the taker called (5 players), or null. */
-  readonly calledCard: Card | null;
+  /** The cards the taker called (from 5 players), in order. */
+  readonly calledCards: readonly Card[];
+  /** The partners this seat knows of, in seat order. */
+  readonly knownPartners: readonly Seat[];
   /**
-   * The partner as far as this seat knows: a seat, 'alone' when the taker has no partner,
-   * or null while unknown to this seat.
+   * Whether this seat knows every partner there is: with none, the taker plays alone. Always
+   * true in 3 and 4 players.
    */
-  readonly knownPartner: Seat | 'alone' | null;
+  readonly partnersSettled: boolean;
   /** The chien, once revealed in petite or garde; null otherwise. */
   readonly chien: readonly Card[] | null;
   readonly shownEcartTrumps: readonly Card[];
@@ -54,7 +57,7 @@ export interface PlayerView {
 }
 
 /**
- * The chien is shown once the contract is known and, in 5 players, the King called; and to
+ * The chien is shown once the contract is known and, from 5 players, the King called; and to
  * everyone once the deal is over — played out (a garde sans or contre too, whose chien was set
  * aside unseen) or passed by everyone (AGENTS.md §3.3).
  */
@@ -66,18 +69,34 @@ const chienRevealed = (state: DealState) =>
     state.contract !== null &&
     chienIsRevealed(state.contract));
 
-/** What a seat knows of the partner (AGENTS.md §3.5): the partner stays secret until revealed. */
-function knownPartner(state: DealState, seat: Seat): Seat | 'alone' | null {
-  const called = state.calledCard;
-  if (called === null) return null;
-  const actual = state.partner ?? 'alone';
-  const known =
+/**
+ * What a seat knows of the partners (AGENTS.md §3.5): each stays secret until the called card
+ * that makes them one is seen.
+ */
+function partnerKnowledge(
+  state: DealState,
+  seat: Seat,
+): Pick<PlayerView, 'knownPartners' | 'partnersSettled'> {
+  const played = playedCards(state);
+  const located = (called: Card) =>
     state.phase === 'finished' ||
-    playedCards(state).some((p) => p.card === called) ||
+    played.some((p) => p.card === called) ||
     handOf(state, seat).includes(called) ||
     (seat === state.taker && state.ecart.includes(called)) ||
     (chienRevealed(state) && state.chien.includes(called));
-  return known ? actual : null;
+  const holder = (called: Card): Seat | null =>
+    played.find((p) => p.card === called)?.seat ??
+    state.partners.find((s) => handOf(state, s).includes(called)) ??
+    null;
+  return {
+    knownPartners:
+      state.taker === null
+        ? []
+        : partnersFrom(state.calledCards.filter(located), state.taker, holder),
+    partnersSettled:
+      state.calledCards.length === variantFor(state.players).calls &&
+      state.calledCards.every(located),
+  };
 }
 
 export function getPlayerView(state: DealState, seat: Seat): PlayerView {
@@ -93,8 +112,8 @@ export function getPlayerView(state: DealState, seat: Seat): PlayerView {
     bids: state.bids,
     taker: state.taker,
     contract: state.contract,
-    calledCard: state.calledCard,
-    knownPartner: knownPartner(state, seat),
+    calledCards: state.calledCards,
+    ...partnerKnowledge(state, seat),
     chien: chienRevealed(state) ? state.chien : null,
     shownEcartTrumps: state.ecart.filter(isTrump),
     ownEcart: seat === state.taker && state.ecart.length > 0 ? state.ecart : null,

@@ -86,9 +86,9 @@ export function createHardBot(budget: number = SIMULATED_CARDS): Bot {
       const { action, memory } = decision;
       if (template?.type !== 'playCard' || action.type !== 'playCard') return decision;
       if (template.cards.length === 1) return decision;
-      // In 5 players, while the partner is unknown each sampled deal settles it differently and
+      // From 5 players, while a partner is unknown each sampled deal settles it differently and
       // the simulations mislead: the benchmark showed Moyen's play is better until it is known.
-      if (view.calledCard !== null && view.knownPartner === null) return decision;
+      if (!view.partnersSettled) return decision;
       const { card } = bestCard(view, memory, action, template.cards, rng, budget);
       return card === null ? decision : { action: { ...action, card }, memory };
     },

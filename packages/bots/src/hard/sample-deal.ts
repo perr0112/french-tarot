@@ -23,8 +23,9 @@ const ATTEMPTS = 20;
 /**
  * A sampled deal: one full distribution of the hidden cards, consistent with everything the seat
  * knows (its hand, the cards played, the colours others lack, shown poignées and écart trumps,
- * the revealed chien, a known partner), as a deal in play the engine can play out. Null when none fits, or when the
- * memory misses part of the deal's tricks.
+ * the revealed chien), as a deal in play the engine can play out. Called cards need no rule of
+ * their own: one whose holder is known has been played, or came with the revealed chien. Null
+ * when none fits, or when the memory misses part of the deal's tricks.
  */
 export function sampleDeal(view: PlayerView, memory: BotMemory, rng: Rng): DealState | null {
   const { taker, contract } = view;
@@ -45,9 +46,6 @@ export function sampleDeal(view: PlayerView, memory: BotMemory, rng: Rng): DealS
   for (const p of view.poignees) {
     if (p.seat !== me) hands[p.seat]?.push(...unplayed(p.cards).filter((c) => !aside.includes(c)));
   }
-  const called = view.calledCard;
-  const calledHidden = called !== null && !played.has(called) && !view.hand.includes(called);
-  if (calledHidden && typeof view.knownPartner === 'number') hands[view.knownPartner]?.push(called);
 
   const placed = new Set([...hands.flat(), ...aside]);
   const pool = ALL_CARDS.filter((c) => !played.has(c) && !placed.has(c));
@@ -73,10 +71,6 @@ export function sampleDeal(view: PlayerView, memory: BotMemory, rng: Rng): DealS
     let slots: Slot[] = asideOk ? [...seats, 'aside'] : seats;
     // A revealed chien went into the taker's hand; what is left of it is there or in the écart.
     if (revealedChien.has(card)) slots = slots.filter((s) => s === taker || s === 'aside');
-    // A taker known to play alone holds the called card, unless it lies in the hidden chien.
-    if (calledHidden && card === called && view.knownPartner === 'alone') {
-      slots = slots.filter((s) => s === taker || (s === 'aside' && !takesChien));
-    }
     return slots;
   };
   const options = pool.map((card) => ({ card, slots: slotsFor(card) }));
@@ -126,7 +120,7 @@ export function sampleDeal(view: PlayerView, memory: BotMemory, rng: Rng): DealS
         bids: view.bids,
         taker,
         contract,
-        calledCard: called,
+        calledCards: view.calledCards,
         chelemAnnounced: view.chelemAnnounced,
         poignees: view.poignees,
         tricks: memory.tricks,

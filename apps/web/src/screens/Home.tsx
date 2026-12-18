@@ -1,8 +1,10 @@
-import { MAX_NICKNAME_LENGTH } from '@tarot/protocol';
+import { dayOf, MAX_NICKNAME_LENGTH } from '@tarot/protocol';
 import { useState, type FormEvent } from 'react';
 import { FacePicker } from '../components/Face';
+import { ShareDaily } from '../components/ShareDaily';
 import ui from '../design/ui.module.css';
-import { navigate, roomPath } from '../net/routing';
+import { formatScore } from '../lib/cards';
+import { navigate, roomPath, type RouteState } from '../net/routing';
 import { newRoomCode, normaliseRoomCode, ROOM_CODE_LENGTH, storage } from '../net/storage';
 import { fr } from '../strings/fr';
 import styles from './Home.module.css';
@@ -14,11 +16,13 @@ export function Home() {
   const [code, setCode] = useState('');
   const [missingNickname, setMissingNickname] = useState(false);
 
-  const go = (roomCode: string) => {
+  const [played] = useState(() => storage.daily(dayOf(Date.now())));
+
+  const go = (roomCode: string, state?: RouteState) => {
     const name = nickname.trim();
     if (!name) return setMissingNickname(true);
     storage.saveNickname(name);
-    navigate(roomPath(roomCode));
+    navigate(roomPath(roomCode), state);
   };
   const join = (event: FormEvent) => {
     event.preventDefault();
@@ -61,6 +65,19 @@ export function Home() {
         >
           {fr.home.create}
         </button>
+        <div className={styles.daily}>
+          <button
+            type="button"
+            className={ui.button}
+            onClick={() => go(newRoomCode(), { daily: true })}
+          >
+            {played ? fr.daily.again : fr.daily.title}
+          </button>
+          <span className={ui.label}>
+            {played ? fr.daily.kept(formatScore(played.score)) : fr.daily.hint}
+          </span>
+          {played && <ShareDaily daily={played} />}
+        </div>
         <form className={styles.join} onSubmit={join}>
           <label className={styles.field}>
             <span className={ui.label}>{fr.home.code}</span>

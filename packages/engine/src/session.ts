@@ -10,6 +10,7 @@ import {
   type Seat,
 } from './deal';
 import { failure, type EngineError } from './result';
+import { isReplayable, restartDeal } from './review';
 import type { Breakdown } from './scoring';
 import type { PlayerCount } from './variant';
 
@@ -46,9 +47,13 @@ export type SessionAction =
   | { readonly type: 'play'; readonly seat: Seat; readonly action: Action }
   /** Abandons the deal in progress, unrecorded, for a new one from the same dealer (the room's
    * « Redonner », a lone player among bots; CONTEXT.md, Abandoned deal). */
-  | { readonly type: 'abandon'; readonly seed: number };
+  | { readonly type: 'abandon'; readonly seed: number }
+  /** Plays `deal`, the one in progress or the last one over, again from its first bid; once
+   * over, its line leaves the score sheet (CONTEXT.md, Replayed deal). */
+  | { readonly type: 'replay'; readonly deal: DealState };
 
-export type SessionErrorCode = 'NO_DEAL_IN_PROGRESS' | 'DEAL_IN_PROGRESS' | 'SESSION_OVER';
+export type SessionErrorCode =
+  'NO_DEAL_IN_PROGRESS' | 'DEAL_IN_PROGRESS' | 'SESSION_OVER' | 'NOTHING_TO_REPLAY';
 
 export type SessionResult =
   | { readonly ok: true; readonly session: SessionState }
@@ -83,6 +88,7 @@ export function createSession({
 const failWith = (code: SessionErrorCode): SessionResult => failure(code);
 
 export function applySessionAction(session: SessionState, action: SessionAction): SessionResult {
+  if (action.type === 'replay') return replay(session, action.deal);
   if (session.phase === 'finished') return failWith('SESSION_OVER');
   switch (action.type) {
     case 'deal': {
@@ -120,6 +126,25 @@ export function applySessionAction(session: SessionState, action: SessionAction)
       return { ok: true, session: settle({ ...session, deal: result.state }) };
     }
   }
+}
+
+/** The same deal again, even the last one of a session that is over. */
+function replay(session: SessionState, deal: DealState): SessionResult {
+  if (!isReplayable(deal.cancelled)) return failWith('NOTHING_TO_REPLAY');
+  const again = { ...session, phase: 'dealing', deal: restartDeal(deal) } as const;
+  if (session.deal !== null) return { ok: true, session: again };
+  const last = session.history.at(-1);
+  if (last === undefined) return failWith('NOTHING_TO_REPLAY');
+  return {
+    ok: true,
+    session: {
+      ...again,
+      dealer: last.dealer,
+      played: session.played - (last.result === null ? 0 : 1),
+      history: session.history.slice(0, -1),
+      totals: session.totals.map((total, seat) => total - (last.result?.perSeat[seat] ?? 0)),
+    },
+  };
 }
 
 /** Closes the current deal if it is over: records it, updates totals, moves the dealer on. */

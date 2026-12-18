@@ -28,7 +28,7 @@ describe('seatFacts', () => {
       tricks: null,
       dealScore: null,
       ecartTrumps: [],
-      calledCard: null,
+      calledCards: [],
       alone: false,
     });
     expect(seatFacts(view, 0)).toMatchObject({ you: true, bid: 'Garde', cards: null });
@@ -103,7 +103,7 @@ describe('seatFacts', () => {
     const result: Breakdown = {
       contract: 'garde',
       taker: 0,
-      partner: null,
+      partners: [],
       multiplier: 2,
       points: 20,
       oudlers: 1,

@@ -12,11 +12,14 @@ export function ShortcutCorner({
   onOpen,
   onKnock,
   onSnail,
+  mayRedeal,
 }: {
   open: boolean;
   onOpen: (open: boolean) => void;
   onKnock: () => void;
   onSnail: () => void;
+  /** Alone with bots: R twice abandons the deal. */
+  mayRedeal: boolean;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -84,6 +87,13 @@ export function ShortcutCorner({
                 <kbd>E</kbd> {fr.shortcuts.snail}
               </button>
             </li>
+            {mayRedeal && (
+              <li>
+                <span className={styles.key}>
+                  <kbd>R</kbd> {fr.shortcuts.redeal}
+                </span>
+              </li>
+            )}
           </ul>
         </section>
       )}

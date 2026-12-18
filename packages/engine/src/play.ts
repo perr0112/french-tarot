@@ -52,15 +52,14 @@ export function playableCards(state: DealState, seat: Seat): Card[] {
 }
 
 /**
- * In 5 players the first trick may not be led in the called suit, except with the called card
- * itself; a leader with nothing else but the Excuse may lead that suit (AGENTS.md §3.5).
+ * The first trick may not be led in a called suit, except with a called card itself; a leader
+ * with nothing else but the Excuse may lead those suits (AGENTS.md §3.5).
  */
 function firstLeads(state: DealState, hand: readonly Card[]): Card[] {
-  const called = state.calledCard;
-  if (called === null) return [...hand];
-  const calledSuit = suitOf(called);
-  const allowed = (card: Card) => suitOf(card) !== calledSuit || card === called;
-  const hasOther = hand.some((card) => card !== EXCUSE && suitOf(card) !== calledSuit);
+  const calledSuits = state.calledCards.map(suitOf);
+  const inCalledSuit = (card: Card) => card !== EXCUSE && calledSuits.includes(suitOf(card));
+  const allowed = (card: Card) => !inCalledSuit(card) || state.calledCards.includes(card);
+  const hasOther = hand.some((card) => card !== EXCUSE && !inCalledSuit(card));
   return hasOther ? hand.filter(allowed) : [...hand];
 }
 

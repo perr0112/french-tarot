@@ -18,6 +18,8 @@ const FONT = 'system-ui, sans-serif';
 const { color } = tokens;
 /** Long names keep inside their column. */
 const NAME_LETTERS = 14;
+/** The narrowest column all sizes are drawn for (5 players); six or seven shrink to fit. */
+const COLUMN = (SOUVENIR_W - 120) / 5;
 const short = (name: string) =>
   [...name].length > NAME_LETTERS ? `${[...name].slice(0, NAME_LETTERS - 1).join('')}…` : name;
 
@@ -40,6 +42,7 @@ function Postcard({
   const { sky, colors } = SEASON_THEMES[season];
   const ranking = rankSeats(view.session?.totals ?? []);
   const column = (SOUVENIR_W - 120) / Math.max(1, ranking.length);
+  const fit = Math.min(1, column / COLUMN);
   return (
     <svg
       ref={svg}
@@ -92,7 +95,7 @@ function Postcard({
       {ranking.map(({ seat, total, rank }, i) => {
         const x = 60 + column * (i + 0.5);
         const award = script?.awards.find((a) => a.seat === seat);
-        const size = rank === 1 ? 130 : 104;
+        const size = (rank === 1 ? 130 : 104) * fit;
         return (
           <g key={seat}>
             <svg x={x - size / 2} y={320 - size} width={size} height={size} viewBox="0 0 48 48">
@@ -104,14 +107,14 @@ function Postcard({
                 <circle cx="24" cy="24" r="23" fill="none" stroke={color.accent} strokeWidth="2" />
               )}
             </svg>
-            <text x={x} y="358" fontSize="24" fontWeight="600" fill={color['ink-on-table']}>
+            <text x={x} y="358" fontSize={24 * fit} fontWeight="600" fill={color['ink-on-table']}>
               {short(seatName(view, seat))}
             </text>
-            <text x={x} y="390" fontSize="22" fill={color['ink-on-table']}>
+            <text x={x} y="390" fontSize={22 * fit} fill={color['ink-on-table']}>
               {fr.final.rank(rank)} · {formatScore(total)}
             </text>
             {award && (
-              <text x={x} y="430" fontSize="22" fontWeight="600" fill={color.accent}>
+              <text x={x} y="430" fontSize={22 * fit} fontWeight="600" fill={color.accent}>
                 {fr.film.titles[award.title]}
               </text>
             )}

@@ -2,6 +2,7 @@ import { parseClientMessage, type ServerMessage } from '@tarot/protocol';
 import { Server, routePartykitRequest, type Connection } from 'partyserver';
 import { isAllowedOrigin } from './origin';
 import { applyRoomCommand, createRoom, type RoomCommand, type RoomState } from './room';
+import { upgradeRoom } from './upgrade';
 
 interface Env extends Cloudflare.Env {
   readonly Room: DurableObjectNamespace<Room>;
@@ -26,7 +27,8 @@ export class Room extends Server<Env> {
   private state: RoomState | null = null;
 
   override async onStart(): Promise<void> {
-    this.state = (await this.ctx.storage.get<RoomState>(STORAGE_KEY)) ?? null;
+    const saved = await this.ctx.storage.get<RoomState>(STORAGE_KEY);
+    this.state = saved ? upgradeRoom(saved) : null;
   }
 
   override async onMessage(connection: Connection, raw: string | ArrayBuffer): Promise<void> {

@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
+/** R twice within this time abandons the deal. */
+export const DOUBLE_PRESS_MS = 500;
+
 export interface Shortcuts {
   readonly onKnock: () => void;
   readonly onSnail: () => void;
   readonly onHelp: () => void;
+  /** R pressed twice in a row; undefined when the deal may not be abandoned. */
+  readonly onRedeal: (() => void) | undefined;
 }
 
 /** Whether a key pressed there is being typed, not a shortcut. */
@@ -12,8 +17,8 @@ const typing = (target: EventTarget | null) =>
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 /**
- * The table's keys (AGENTS.md §6): T, E and ?, and C while it is held (the answer). None
- * while typing, with a modifier, or when `enabled` is false (no seat at the table).
+ * The table's keys (AGENTS.md §6): T, E and ?, R twice, and C while it is held (the answer).
+ * None while typing, with a modifier, or when `enabled` is false (no seat at the table).
  */
 export function useShortcuts(enabled: boolean, shortcuts: Shortcuts): boolean {
   const [chalkHeld, setChalkHeld] = useState(false);
@@ -25,6 +30,8 @@ export function useShortcuts(enabled: boolean, shortcuts: Shortcuts): boolean {
     if (!enabled) return;
     // Which key holds the chalk: with a modifier, its release may carry another character.
     let chalkCode: string | null = null;
+    // When R was last pressed, if no other key came since.
+    let redealAt: number | null = null;
     const release = () => {
       chalkCode = null;
       setChalkHeld(false);
@@ -35,6 +42,14 @@ export function useShortcuts(enabled: boolean, shortcuts: Shortcuts): boolean {
       if (event.ctrlKey || event.metaKey || event.altKey || event.repeat || typing(event.target))
         return;
       const key = event.key.toLowerCase();
+      const firstPress = redealAt;
+      redealAt = null;
+      if (key === 'r') {
+        if (firstPress !== null && Date.now() - firstPress <= DOUBLE_PRESS_MS)
+          latest.current.onRedeal?.();
+        else redealAt = Date.now();
+        return;
+      }
       if (key === 't') latest.current.onKnock();
       else if (key === 'e') latest.current.onSnail();
       else if (key === '?') latest.current.onHelp();

@@ -18,8 +18,16 @@ export function routeOf(pathname: string, dev: boolean = import.meta.env.DEV): R
 
 export const roomPath = (code: string) => `/salle/${code}`;
 
-export function navigate(path: string): void {
-  window.history.pushState(null, '', path);
+/** What a page is opened for, kept by the browser with the page (a reload keeps it). */
+export interface RouteState {
+  /** The room opens on the deal of the day. */
+  readonly daily?: boolean;
+}
+
+export const routeState = (): RouteState => (window.history.state as RouteState | null) ?? {};
+
+export function navigate(path: string, state: RouteState = {}): void {
+  window.history.pushState(state, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 

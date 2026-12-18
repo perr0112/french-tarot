@@ -1,6 +1,6 @@
 # French Tarot
 
-An online table for French Tarot played by the official FFT rules, in 3, 4 or 5 players, mixing humans and bots. This glossary is the shared language of the code, docs and conversations; code uses the English term, the UI the French one.
+An online table for French Tarot played by the official FFT rules, in 3, 4 or 5 players, and by house rules in 6 or 7, mixing humans and bots. This glossary is the shared language of the code, docs and conversations; code uses the English term, the UI the French one.
 
 ## Table and sessions
 
@@ -39,8 +39,18 @@ _Avoid_: Void deal, misdeal
 A deal in progress that a player alone with bots drops: the same dealer deals a new one, and the abandoned deal is recorded nowhere, unlike a cancelled deal.
 _Avoid_: Redeal (the next dealer dealing after a cancelled deal)
 
+**Replayed deal** (« Rejouer la donne »):
+A deal a player alone with bots plays again with the same cards, from the first bid; the score of the playing it replaces is erased.
+_Avoid_: Replay (for looking back: Review), new session (« Rejouer »)
+
+**Review** (« Revoir la donne »):
+A deal played out, laid open to the table: every hand as dealt, the écart, and each trick.
+
+**Deal of the day** (« Donne du jour »):
+The one deal a day, the same for everyone, played alone against bots; its first score is the one kept.
+
 **Variant**:
-The player count (3, 4 or 5) and every rule parameter that depends on it.
+The player count (3 to 7) and every rule parameter that depends on it.
 
 ## Cards
 
@@ -87,22 +97,23 @@ The seat that won the bidding and must make the contract.
 _Avoid_: Declarer, attacker
 
 **Partner** (partenaire):
-In 5 players, the holder of the called King, secretly on the taker's side.
+From 5 players, the holder of a called card, secretly on the taker's side; up to two in 7 players.
 _Avoid_: Ally, called player
 
 **Taker's side**:
-The taker, plus the partner in 5 players.
+The taker, plus the partners from 5 players.
 _Avoid_: Attack
 
 **Defence** (défense):
 Every seat not on the taker's side.
 _Avoid_: Opponents (ambiguous from a defender's view)
 
-**Called King**:
-In 5 players, the card the taker names to choose a partner; usually a King, or a lower court card if the taker holds all four.
+**Called card** (carte appelée):
+From 5 players, a card the taker names to choose a partner: a King, or a lower court card if the taker holds all four; in 7 players two cards, Kings or Dames. The phase is the king call.
+_Avoid_: Called King (it may be a Dame)
 
 **Chien**:
-The cards set aside face down during the deal (6 in 3 or 4 players, 3 in 5 players).
+The cards set aside face down during the deal (6 in 3, 4 or 6 players, 3 in 5, 1 in 7).
 _Avoid_: Dog, kitty
 
 **Écart** (ecart):

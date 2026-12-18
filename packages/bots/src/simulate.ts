@@ -12,7 +12,7 @@ import {
 import type { Bot } from './bot';
 import { emptyMemory } from './memory';
 
-/** Far above the longest deal (5 bids, a call, an écart, a decision, 78 cards). */
+/** Far above the longest deal (7 bids, two calls, an écart, a decision, 78 cards). */
 const MAX_STEPS = 1000;
 
 export interface SimulateDealInput {

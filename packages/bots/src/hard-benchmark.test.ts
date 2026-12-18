@@ -2,6 +2,7 @@
 declare const performance: { now(): number };
 declare const process: { env: Record<string, string | undefined> };
 declare const console: { log(message: string): void };
+import { PLAYER_COUNTS, type PlayerCount } from '@tarot/engine';
 import { describe, expect, it } from 'vitest';
 import { createHardBot } from './hard';
 import { SIMULATED_CARDS } from './hard/budget';
@@ -41,7 +42,7 @@ function timed(bot: Bot) {
  * Difficile and Moyen alternating, seats swapped every other deal. Each deal is also played with
  * Moyen in Difficile's seats: the difference on the same cards is Difficile's gain per deal.
  */
-function hardScore(players: 3 | 4 | 5, deals: number, first = 0) {
+function hardScore(players: PlayerCount, deals: number, first = 0) {
   const clock = timed(hard);
   const bots = Array.from({ length: players }, (_, seat) => (seat % 2 === 0 ? clock.bot : medium));
   const control = Array.from({ length: players }, () => medium);
@@ -64,7 +65,7 @@ function hardScore(players: 3 | 4 | 5, deals: number, first = 0) {
 
 // The full benchmark takes minutes: run it with BENCH=1 (pnpm --filter @tarot/bots bench).
 describe.runIf(process.env.BENCH)('Difficile against Moyen (fixed seeds)', () => {
-  it.each([3, 4, 5] as const)(
+  it.each(PLAYER_COUNTS)(
     'scores more than Moyen would in its seats (%i players)',
     async (players) => {
       const { average, played, times } = hardScore(players, Number(process.env.BENCH_DEALS ?? 60));
@@ -92,7 +93,7 @@ describe.runIf(process.env.BENCH)('Difficile against Moyen (fixed seeds)', () =>
 
 describe('Difficile decision time', () => {
   it('stays well within the room server’s time, even on a busy machine', () => {
-    const times = [3, 4, 5].flatMap((players) => hardScore(players as 3 | 4 | 5, 1).times);
+    const times = PLAYER_COUNTS.flatMap((players) => hardScore(players, 1).times);
     // The full suite runs files in parallel, which slows every decision; the benchmark, run
     // alone, checks the tighter bound (decisions take a few milliseconds).
     expect(Math.max(...times)).toBeLessThan(500);

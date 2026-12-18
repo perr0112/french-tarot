@@ -31,7 +31,7 @@ describe('parseClientMessage', () => {
     ['an unknown contract', { type: 'action', action: { type: 'bid', contract: 'prise' } }],
     ['a bot level that does not exist', { type: 'setBot', seat: 1, level: 'expert' }],
     ['a deal count of zero', { type: 'configure', options: { deals: 0 } }],
-    ['an unsupported player count', { type: 'configure', options: { players: 6 } }],
+    ['an unsupported player count', { type: 'configure', options: { players: 8 } }],
   ])('rejects %s', (_, raw) => {
     expect(parseClientMessage(raw)).toEqual({ ok: false, error: { code: 'INVALID_MESSAGE' } });
   });

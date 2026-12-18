@@ -610,6 +610,20 @@ describe('preselecting a card', () => {
     expect(screen.queryByText(/Présélection/)).toBeNull();
   });
 
+  it('does not outlive an abandoned deal, though the next one has its number', () => {
+    const send = vi.fn();
+    const before = waiting(plain);
+    const { rerender } = render(
+      <Table view={roomView(before, 0, { canAbandonDeal: true })} send={send} />,
+    );
+    fireEvent.click(card('S03'));
+    fireEvent.keyDown(window, { key: 'r' });
+    fireEvent.keyDown(window, { key: 'r' });
+    rerender(<Table view={roomView(spadesLed(before))} send={send} />);
+    act(() => vi.advanceTimersByTime(0));
+    expect(send.mock.calls).toEqual([[{ type: 'abandonDeal' }]]);
+  });
+
   it('is not offered once the card of this trick is played', () => {
     const first = spadesLed(waiting(plain));
     const second = playOut(first, [[0, { type: 'playCard', card: 'S03' }]]);

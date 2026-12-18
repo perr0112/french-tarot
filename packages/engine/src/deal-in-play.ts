@@ -3,6 +3,7 @@ import { CONTRACT_RULES, type Contract } from './contracts';
 import {
   DEFAULT_DEAL_OPTIONS,
   nextSeat,
+  partnersFrom,
   type Bid,
   type DealOptions,
   type DealState,
@@ -23,7 +24,7 @@ export interface CreateDealInPlayInput {
   readonly bids: readonly Bid[];
   readonly taker: Seat;
   readonly contract: Contract;
-  readonly calledCard: Card | null;
+  readonly calledCards: readonly Card[];
   readonly chelemAnnounced: boolean;
   readonly poignees: readonly Poignee[];
   readonly tricks: readonly Trick[];
@@ -38,7 +39,8 @@ export interface CreateDealInPlayInput {
 
 /** Builds a deal in its playing phase. Throws on a distribution that cannot be. */
 export function createDealInPlay(input: CreateDealInPlayInput): DealState {
-  const { players, taker, contract, calledCard, tricks, currentTrick, hands, chien, ecart } = input;
+  const { players, taker, contract, calledCards, tricks, currentTrick, hands, chien, ecart } =
+    input;
   const variant = variantFor(players);
   const played = [...tricks.flatMap((t) => t.cards), ...(currentTrick?.cards ?? [])];
   const takesChien = CONTRACT_RULES[contract].chien === 'takerHand';
@@ -72,13 +74,11 @@ export function createDealInPlay(input: CreateDealInPlayInput): DealState {
     throw new Error('Invalid distribution');
   }
 
-  // The partner holds, or held, the called card; nobody when the taker has it or it is aside.
-  const holder =
-    calledCard === null
-      ? null
-      : (played.find((p) => p.card === calledCard)?.seat ??
-        hands.findIndex((hand) => hand.includes(calledCard)));
-  const partner = holder === null || holder === -1 || holder === taker ? null : holder;
+  const partners = partnersFrom(calledCards, taker, (card) => {
+    const holder =
+      played.find((p) => p.card === card)?.seat ?? hands.findIndex((hand) => hand.includes(card));
+    return holder === -1 ? null : holder;
+  });
 
   const turn = currentTrick
     ? (currentTrick.leader + currentTrick.cards.length) % players
@@ -95,8 +95,8 @@ export function createDealInPlay(input: CreateDealInPlayInput): DealState {
     bids: input.bids,
     taker,
     contract,
-    calledCard,
-    partner,
+    calledCards,
+    partners,
     ecart,
     chelemAnnounced: input.chelemAnnounced,
     poignees: input.poignees,

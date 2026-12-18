@@ -35,9 +35,8 @@ const dearest = (cards: readonly Card[]) => [...cards].sort(byValueThenStrength)
 /** Whether a seat plays on the taker's side, as far as this seat knows; null when unknown. */
 function onTakerSide(view: PlayerView, seat: Seat): boolean | null {
   if (seat === view.taker) return true;
-  if (typeof view.knownPartner === 'number') return seat === view.knownPartner;
-  if (view.knownPartner === 'alone' || view.calledCard === null) return false;
-  return null; // 5 players, partner not yet revealed
+  if (view.knownPartners.includes(seat)) return true;
+  return view.partnersSettled ? false : null; // null: a partner is not revealed yet
 }
 
 /** Allies are known to be on the same side; an unknown seat is never treated as an ally. */
@@ -138,7 +137,7 @@ function lead(s: Situation): Card {
   const { view, memory, legal, unseen } = s;
   const plainTrumps = legal.filter((c) => isTrump(c) && c !== PETIT);
   const suitCards = legal.filter((c) => suitOf(c) !== null);
-  const opponents = view.players - 1 - (typeof view.knownPartner === 'number' ? 1 : 0);
+  const opponents = view.players - 1 - view.knownPartners.length;
   const unseenTrumps = unseen.filter(isTrump);
   const lengthOf = (card: Card) => suitCards.filter((c) => suitOf(c) === suitOf(card)).length;
 

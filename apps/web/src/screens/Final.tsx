@@ -4,7 +4,10 @@ import ui from '../design/ui.module.css';
 import { CardFace } from '../components/Card';
 import { DealResult } from '../components/DealResult';
 import { Confetti, Film } from '../components/Film';
+import { ShareDaily } from '../components/ShareDaily';
 import { Souvenir } from '../components/Souvenir';
+import { formatScore } from '../lib/cards';
+import { dailyScoreOf, dayName } from '../lib/daily';
 import { filmScript } from '../lib/film';
 import { SeatFace } from '../components/Face';
 import { LeaveButton } from '../components/LeaveButton';
@@ -15,6 +18,7 @@ import { SeatName } from '../components/SeatName';
 import { seatName } from '../lib/names';
 import { podiumCard, rankSeats } from '../lib/ranking';
 import type { Send } from '../net/connection';
+import { storage } from '../net/storage';
 import { fr } from '../strings/fr';
 import styles from './Final.module.css';
 
@@ -51,6 +55,12 @@ export function Final({
   const ranking = rankSeats(view.session?.totals ?? []);
   const lastRank = ranking.at(-1)?.rank ?? 1;
   const winners = ranking.filter((r) => r.rank === 1).map((r) => seatName(view, r.seat));
+  // The day's deal: this score, and the first one, which is the one kept to compare.
+  const [daily] = useState(() => {
+    const score = dailyScoreOf(view);
+    return score && { score, kept: storage.keepDaily(score) };
+  });
+  const replayDeal = view.canReplayDeal ? () => send({ type: 'replayDeal' }) : undefined;
   if (playing && script) {
     return (
       <Film
@@ -67,10 +77,19 @@ export function Final({
     <main className={styles.final}>
       {seen && <Confetti />}
       <header className={styles.head}>
-        <p className={styles.eyebrow}>{fr.final.title}</p>
+        <p className={styles.eyebrow}>
+          {daily ? fr.daily.of(dayName(daily.score.day)) : fr.final.title}
+        </p>
         <h1 ref={heading} tabIndex={-1} className={styles.title}>
-          {winners.length === 1 ? fr.final.winner(winners[0] ?? '') : fr.final.tie(winners)}
+          {daily
+            ? fr.daily.score(formatScore(daily.score.score))
+            : winners.length === 1
+              ? fr.final.winner(winners[0] ?? '')
+              : fr.final.tie(winners)}
         </h1>
+        {daily && daily.kept.score !== daily.score.score && (
+          <p className={styles.eyebrow}>{fr.daily.kept(formatScore(daily.kept.score))}</p>
+        )}
       </header>
       <ol className={styles.podium} aria-label={fr.final.ranking}>
         {ranking.map(({ seat, total, rank }) => (
@@ -90,7 +109,16 @@ export function Final({
       {/* Everyone at the table accepts to play again (AGENTS.md §5); the host may instead go
           back to the lobby. */}
       <div className={`${ui.row} ${styles.actions}`}>
-        {view.seats.some((occupant) => occupant.kind === 'empty') ? (
+        {daily ? (
+          <>
+            <ShareDaily daily={daily.kept} primary />
+            {replayDeal && (
+              <button type="button" className={ui.button} onClick={replayDeal}>
+                {fr.replayDeal.button}
+              </button>
+            )}
+          </>
+        ) : view.seats.some((occupant) => occupant.kind === 'empty') ? (
           // A player left: the seat must be filled, in the lobby, before another session.
           <p className={styles.seatFree}>{fr.final.seatFree}</p>
         ) : (
@@ -101,7 +129,7 @@ export function Final({
             onReady={() => send({ type: 'newSession' })}
           />
         )}
-        {view.you.isHost && (
+        {view.you.isHost && !daily && (
           <button type="button" className={ui.button} onClick={() => send({ type: 'backToLobby' })}>
             {fr.final.backToLobby}
           </button>
@@ -124,9 +152,9 @@ export function Final({
         <ScoreSheet view={view} />
       </div>
       {/* The last deal ends the session: its breakdown stays at hand (AGENTS.md §6). */}
-      <details className={styles.lastDeal}>
+      <details className={styles.lastDeal} open={daily !== null}>
         <summary>{fr.final.lastDeal}</summary>
-        <DealResult view={view} send={send} />
+        <DealResult view={view} send={send} onReplay={daily ? undefined : replayDeal} />
       </details>
     </main>
   );

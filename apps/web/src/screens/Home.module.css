@@ -30,6 +30,13 @@
   gap: var(--space-1);
 }
 
+/* The deal of the day, its word under it. */
+.daily {
+  display: grid;
+  gap: var(--space-1);
+  text-align: center;
+}
+
 .join {
   display: grid;
   grid-template-columns: 1fr auto;

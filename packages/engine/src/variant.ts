@@ -3,22 +3,15 @@ export interface VariantConfig {
   readonly players: number;
   readonly cardsPerPlayer: number;
   readonly chienSize: number;
-  /** Cards dealt to a player in one go. */
+  /** Cards dealt to a player in one go; fewer in the last round if none are left. */
   readonly dealBatch: number;
   /** Exact number of trumps to show for each poignée level. */
   readonly poigneeSizes: Readonly<Record<PoigneeLevel, number>>;
   /**
-   * How the deal score S is shared: each seat gets its share × S. `withPartner` is the 5-player
-   * split when the taker has a partner; null in variants without one.
+   * Cards the taker calls to find partners: none in 3 or 4 players, one in 5 and 6, two in 7
+   * (AGENTS.md §3.5).
    */
-  readonly scoreShares: {
-    readonly alone: { readonly taker: number; readonly defender: number };
-    readonly withPartner: {
-      readonly taker: number;
-      readonly partner: number;
-      readonly defender: number;
-    } | null;
-  };
+  readonly calls: 0 | 1 | 2;
 }
 
 export type PoigneeLevel = 'simple' | 'double' | 'triple';
@@ -30,7 +23,8 @@ export const POIGNEE_BONUS: Readonly<Record<PoigneeLevel, number>> = {
   triple: 40,
 };
 
-export type PlayerCount = 3 | 4 | 5;
+export const PLAYER_COUNTS = [3, 4, 5, 6, 7] as const;
+export type PlayerCount = (typeof PLAYER_COUNTS)[number];
 
 const VARIANTS: Record<PlayerCount, VariantConfig> = {
   3: {
@@ -39,7 +33,7 @@ const VARIANTS: Record<PlayerCount, VariantConfig> = {
     chienSize: 6,
     dealBatch: 4,
     poigneeSizes: { simple: 13, double: 15, triple: 18 },
-    scoreShares: { alone: { taker: 2, defender: -1 }, withPartner: null },
+    calls: 0,
   },
   4: {
     players: 4,
@@ -47,7 +41,7 @@ const VARIANTS: Record<PlayerCount, VariantConfig> = {
     chienSize: 6,
     dealBatch: 3,
     poigneeSizes: { simple: 10, double: 13, triple: 15 },
-    scoreShares: { alone: { taker: 3, defender: -1 }, withPartner: null },
+    calls: 0,
   },
   5: {
     players: 5,
@@ -55,20 +49,29 @@ const VARIANTS: Record<PlayerCount, VariantConfig> = {
     chienSize: 3,
     dealBatch: 3,
     poigneeSizes: { simple: 8, double: 10, triple: 13 },
-    scoreShares: {
-      alone: { taker: 4, defender: -1 },
-      withPartner: { taker: 2, partner: 1, defender: -1 },
-    },
+    calls: 1,
+  },
+  // 6 and 7 players: house rules, the FFT has none (AGENTS.md §3).
+  6: {
+    players: 6,
+    cardsPerPlayer: 12,
+    chienSize: 6,
+    dealBatch: 3,
+    poigneeSizes: { simple: 7, double: 9, triple: 11 },
+    calls: 1,
+  },
+  7: {
+    players: 7,
+    cardsPerPlayer: 11,
+    chienSize: 1,
+    dealBatch: 3,
+    poigneeSizes: { simple: 6, double: 8, triple: 10 },
+    calls: 2,
   },
 };
 
 export function isPlayerCount(players: number): players is PlayerCount {
   return Object.hasOwn(VARIANTS, players);
-}
-
-/** Whether the taker calls a King to choose a partner: only variants with a partner share. */
-export function hasKingCall(players: PlayerCount): boolean {
-  return VARIANTS[players].scoreShares.withPartner !== null;
 }
 
 export function variantFor(players: PlayerCount): VariantConfig {

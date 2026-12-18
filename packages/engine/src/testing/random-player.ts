@@ -52,8 +52,16 @@ function shuffled<T>(items: readonly T[], pick: (n: number) => number): T[] {
   return result;
 }
 
-/** Plays a deal to its end with random legal actions; throws if a legal action is refused. */
-export function playRandomly(start: DealState, seed: number, maxSteps = 500): DealState {
+/**
+ * Plays a deal to its end with random legal actions; throws if a legal action is refused.
+ * `stop`: gives the deal as it stands after `maxSteps` instead of throwing.
+ */
+export function playRandomly(
+  start: DealState,
+  seed: number,
+  maxSteps = 500,
+  stop = false,
+): DealState {
   const pick = choices(seed);
   let state = start;
   for (let step = 0; step < maxSteps; step++) {
@@ -66,5 +74,6 @@ export function playRandomly(start: DealState, seed: number, maxSteps = 500): De
     if (!result.ok) throw new Error(`Refused ${JSON.stringify(action)}: ${result.error.code}`);
     state = result.state;
   }
+  if (stop) return state;
   throw new Error('Deal did not terminate');
 }

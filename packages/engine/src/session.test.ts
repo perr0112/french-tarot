@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyAction,
   applySessionAction,
   createDeal,
   createSession,
+  getDealReview,
   getLegalActions,
+  type DealState,
   type SessionAction,
   type SessionState,
 } from './index';
@@ -169,5 +172,62 @@ describe('abandoning the deal in progress', () => {
       ok: false,
       error: { code: 'NO_DEAL_IN_PROGRESS' },
     });
+  });
+});
+
+describe('playing the same deal again', () => {
+  const fresh = createSession({ players: 4, deals: 2, dealer: 0 });
+  const dealt = apply(fresh, { type: 'deal', seed: 1 });
+  const same = (session: SessionState) => session.deal?.hands.map((hand) => [...hand].sort());
+
+  it('starts the deal in progress again', () => {
+    const bid = apply(dealt, { type: 'play', seat: 1, action: { type: 'bid', contract: 'garde' } });
+    const again = apply(bid, { type: 'replay', deal: bid.deal as DealState });
+    expect(again.deal).toMatchObject({ phase: 'bidding', bids: [], dealer: 0, turn: 1 });
+    expect(same(again)).toEqual(same(dealt));
+    expect(again.history).toEqual([]);
+  });
+
+  it('takes the line of a deal played out off the score sheet, even at the session’s end', () => {
+    const one = { ...dealt, deals: 1 };
+    let last = one.deal as DealState;
+    let s: SessionState = one;
+    const pick = choices(4);
+    while (s.deal !== null) {
+      const seat = last.turn as number;
+      const [template] = getLegalActions(last, seat);
+      const contract = { type: 'bid', contract: 'garde' } as const;
+      const action =
+        last.phase === 'bidding' && last.bids.length === 0
+          ? contract
+          : last.phase === 'bidding'
+            ? ({ type: 'bid', contract: 'pass' } as const)
+            : randomAction(template as NonNullable<typeof template>, pick);
+      const result = applyAction(last, seat, action);
+      if (!result.ok) throw new Error(result.error.code);
+      last = result.state;
+      s = apply(s, { type: 'play', seat, action });
+    }
+    expect(s).toMatchObject({ phase: 'finished', played: 1 });
+    expect(getDealReview(one.deal as DealState)).toBeNull();
+    expect(getDealReview(last)?.tricks).toHaveLength(18);
+
+    const again = apply(s, { type: 'replay', deal: last });
+    expect(again).toMatchObject({
+      phase: 'dealing',
+      dealer: 0,
+      played: 0,
+      history: [],
+      totals: [0, 0, 0, 0],
+    });
+    expect(same(again)).toEqual(same(dealt));
+  });
+
+  it('is refused with no deal to play again, or one a petit sec would cancel again', () => {
+    const refused = { ok: false, error: { code: 'NOTHING_TO_REPLAY' } };
+    const deal = dealt.deal as DealState;
+    expect(applySessionAction(fresh, { type: 'replay', deal })).toEqual(refused);
+    const petitSec = createDeal({ players: 4, dealer: 0, seed: petitSecSeed });
+    expect(applySessionAction(dealt, { type: 'replay', deal: petitSec })).toEqual(refused);
   });
 });

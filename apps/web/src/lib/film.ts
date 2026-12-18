@@ -38,7 +38,7 @@ function merits(
   const taken = results.filter((r) => r.taker === seat);
   const failed = taken.filter((r) => !r.made);
   const totals = race.map((step) => step[seat] ?? 0);
-  const defended = results.filter((r) => r.taker !== seat && r.partner !== seat);
+  const defended = results.filter((r) => r.taker !== seat && !r.partners.includes(seat));
   const lowest = Math.min(...totals);
   return {
     kamikaze: Math.max(0, ...failed.map((r) => r.gap)),

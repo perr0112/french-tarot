@@ -1,3 +1,4 @@
+import type { DailyScore } from '../lib/daily';
 import { FACES, LEGENDARY_FACE, type Face } from '@tarot/protocol';
 
 /** Per-viewer conveniences kept in localStorage; every access may fail (private mode). */
@@ -13,6 +14,7 @@ const tokenKey = (code: string) => `tarot:token:${code}`;
 const NICKNAME_KEY = 'tarot:nickname';
 const FACE_KEY = 'tarot:face';
 const LEGENDARY_KEY = 'tarot:legendary';
+const DAILY_KEY = 'tarot:daily';
 
 const plainFace = (): Face | null =>
   FACES.find((face) => face === safe(() => localStorage.getItem(FACE_KEY), null)) ?? null;
@@ -27,6 +29,19 @@ export const storage = {
     safe(() => localStorage.setItem(NICKNAME_KEY, nickname), undefined),
   face: (): Face | null =>
     safe(() => localStorage.getItem(LEGENDARY_KEY), null) !== null ? LEGENDARY_FACE : plainFace(),
+  /** The first score on `day`'s deal, if it has been played in this browser. */
+  daily: (day: string): DailyScore | null =>
+    safe(() => {
+      const saved = JSON.parse(localStorage.getItem(DAILY_KEY) ?? 'null') as DailyScore | null;
+      return saved?.day === day ? saved : null;
+    }, null),
+  /** Keeps the day's score, unless there is one already: the first one counts. Gives the one kept. */
+  keepDaily: (score: DailyScore): DailyScore => {
+    const first = storage.daily(score.day);
+    if (first) return first;
+    safe(() => localStorage.setItem(DAILY_KEY, JSON.stringify(score)), undefined);
+    return score;
+  },
   /** A plain face chosen: the legendary one, if worn, is taken off. */
   saveFace: (face: Face) =>
     safe(() => {
